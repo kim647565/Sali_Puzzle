@@ -1,14 +1,25 @@
 let mockCompletionFailure = false;
+let mockDb;
 
 jest.mock("expo-sqlite", () => ({
   openDatabaseSync: () => {
     const { DatabaseSync } = require("node:sqlite");
     const db = new DatabaseSync(":memory:");
+    mockDb = db;
     db.exec(`
       CREATE TABLE players (id TEXT PRIMARY KEY NOT NULL, nickname TEXT UNIQUE NOT NULL, created_at TEXT NOT NULL, last_active_at TEXT NOT NULL);
       CREATE TABLE progress (player_id TEXT NOT NULL, level_id TEXT NOT NULL, status TEXT NOT NULL, best_score INTEGER NOT NULL, stars INTEGER NOT NULL, PRIMARY KEY (player_id, level_id));
+      CREATE TABLE levels (id TEXT PRIMARY KEY, level_number INTEGER NOT NULL, title TEXT NOT NULL, difficulty TEXT NOT NULL, grid_size INTEGER NOT NULL, created_at TEXT NOT NULL);
+      CREATE TABLE player_progress (
+        player_id TEXT NOT NULL REFERENCES players(id), level_id TEXT NOT NULL REFERENCES levels(id),
+        status TEXT NOT NULL, unlocked_at TEXT, completed_at TEXT, best_score INTEGER NOT NULL DEFAULT 0,
+        best_stars INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (player_id, level_id)
+      );
       INSERT INTO players VALUES ('legacy', 'Legacy player', '2025-01-01', '2025-01-01');
       INSERT INTO progress VALUES ('legacy', 'plants', 'COMPLETED', 500, 2);
+      INSERT INTO levels VALUES ('plants', 1, 'Parts of a plant', 'Easy', 5, '2025-01-01');
+      INSERT INTO player_progress VALUES ('legacy', 'plants', 'COMPLETED', '2025-01-01', '2025-01-01', 500, 2);
+      PRAGMA user_version = 1;
     `);
     return {
       execSync: (sql) => db.exec(sql),
@@ -35,6 +46,7 @@ jest.mock("expo-sqlite", () => ({
 const database = require("../src/database");
 const { hydratePlayers, useAppStore } = require("../src/store");
 const { levels } = require("../src/data/levels");
+const { lessonPlainText, levelReading } = require("../src/data/lessonDocument");
 const { findWordStart, selectionToWord } = require("../src/engines/wordHunt");
 const { clueId } = require("../src/engines/crossword");
 const { recordsCsv } = require("../src/engines/recordsCsv");
@@ -53,10 +65,24 @@ function submitWord(level, word, backwards = false) {
   return backwards ? state().submitWord(end, start) : state().submitWord(start, end);
 }
 
-test("migrates legacy best scores without inventing attempt history", () => {
+test("keeps legacy scores without counting them as poetry progress", () => {
   expect(database.loadProgress("legacy").plants).toEqual({ status: "COMPLETED", bestScore: 500, stars: 2 });
   expect(database.loadAttempts("legacy")).toHaveLength(0);
   expect(database.loadEarnedPoints("legacy")).toBe(500);
+  expect(state().progress[levels[0].id]).toBeUndefined();
+  expect(state().startRound(levels[1].id)).toBe(false);
+});
+
+test("keeps previous puzzle attempts in history without reopening an obsolete board", () => {
+  database.saveRound({
+    id: "previous-attempt", playerId: "legacy", levelId: "plants", startedAt: "2025-01-01",
+    elapsedMs: 0, paused: false, found: { ROOTS: [] }, solved: [], letters: {}, wrong: 0, hints: 0,
+  });
+  hydratePlayers();
+  expect(state().round).toBeNull();
+  expect(database.loadAttempts("legacy")[0]).toMatchObject({ levelId: "plants", wordHuntScore: 100 });
+  expect(state().startRound(levels[0].id)).toBe(true);
+  expect(state().round.found).toEqual({});
 });
 
 test("profiles, resumption, stage gates, completion, export, and progress reset", () => {
@@ -98,8 +124,11 @@ test("profiles, resumption, stage gates, completion, export, and progress reset"
   const [attempt, extra] = database.loadAttempts(first.id);
   expect(extra).toBeUndefined();
   expect(attempt).toMatchObject({ id: attemptId, status: "COMPLETED", score: 600, correct: 6, wrong: 2, hints: 1, stars: 2 });
-  expect(recordsCsv(first, [attempt], () => level.title)).toContain('"\'=Learner, ""One"""');
-  expect(recordsCsv(first, [attempt], () => level.title).trim().split("\r\n")).toHaveLength(2);
+  const csv = recordsCsv(first, [attempt], () => level.title);
+  expect(csv).toContain('"\'=Learner, ""One"""');
+  expect(csv).toContain('"Puntos sa Hanap-Salita"');
+  expect(csv).toContain('"Natapos"');
+  expect(csv.trim().split("\r\n")).toHaveLength(2);
   expect(state().startRound(levels[1].id)).toBe(true);
   state().resetRound();
   expect(database.loadAttempts(first.id).some((item) => item.status === "ABANDONED")).toBe(true);
@@ -134,4 +163,19 @@ test("the saved play clock excludes time spent paused", () => {
   } finally {
     now.mockRestore();
   }
+});
+
+test("updates version 2 lesson text and keeps the saved puzzle", () => {
+  const level = levels[0];
+  expect(state().startRound(level.id)).toBe(true);
+  const { id, playerId } = state().round;
+  mockDb.prepare("UPDATE lessons SET content = 'Lumang buod' WHERE level_id = ?").run(level.id);
+  mockDb.exec("PRAGMA user_version = 2");
+
+  database.initializeDatabase();
+
+  const lesson = mockDb.prepare("SELECT title, content FROM lessons WHERE level_id = ?").get(level.id);
+  expect(lesson.title).toBe("Aralin 1 - Kahulugan ng Tula");
+  expect(lesson.content).toBe(lessonPlainText(levelReading[level.id].sections));
+  expect(database.loadOpenRounds(playerId)[0].id).toBe(id);
 });

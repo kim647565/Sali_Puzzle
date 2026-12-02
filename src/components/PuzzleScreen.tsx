@@ -23,7 +23,7 @@ export const puzzle = {
 
 type PuzzleScreenProps = PropsWithChildren<{
   level: Level;
-  stage: "Word hunt" | "Crossword" | "Results";
+  stage: "Hanap-Salita" | "Pahalang-Pababa" | "Resulta";
   scrollGesture?: NativeGesture;
 }>;
 
@@ -42,11 +42,11 @@ export function PuzzleScreen({ level, stage, scrollGesture, children }: PuzzleSc
     >
       <View style={styles.content}>
         <View style={styles.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.canGoBack() ? router.back() : router.replace("/levels")} style={({ pressed }) => [styles.icon, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Bumalik" onPress={() => router.canGoBack() ? router.back() : router.replace("/levels")} style={({ pressed }) => [styles.icon, pressed && styles.pressed]}>
             <Ionicons name="arrow-back" size={22} color={puzzle.ink} />
           </Pressable>
-          <Text style={styles.stage}>Level {level.number} / {stage}</Text>
-          <Pressable accessibilityRole="switch" accessibilityLabel="Sound effects" accessibilityState={{ checked: audioOn }} onPress={() => useAppStore.getState().setPreference("soundEffects", !audioOn)} style={({ pressed }) => [styles.icon, audioOn && styles.audioOn, pressed && styles.pressed]}>
+          <Text style={styles.stage}>Yugto {level.number} / {stage}</Text>
+          <Pressable accessibilityRole="switch" accessibilityLabel="Tunog ng sagot" accessibilityState={{ checked: audioOn }} onPress={() => useAppStore.getState().setPreference("soundEffects", !audioOn)} style={({ pressed }) => [styles.icon, audioOn && styles.audioOn, pressed && styles.pressed]}>
             <Ionicons name={audioOn ? "volume-high" : "volume-mute"} size={22} color={audioOn ? puzzle.white : puzzle.ink} />
           </Pressable>
         </View>
@@ -65,8 +65,8 @@ export function PuzzleProgress({ count, total, label, points }: { count: number;
   return (
     <View style={styles.progress}>
       <View style={styles.progressRow}>
-        <Text style={styles.progressText}>{count} of {total} {label}</Text>
-        {points !== undefined && <Text style={styles.progressText}>{points} pts</Text>}
+        <Text style={styles.progressText}>{count} sa {total} {label}</Text>
+        {points !== undefined && <Text style={styles.progressText}>{points} puntos</Text>}
       </View>
       <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: total, now: count }} style={styles.track}>
         {Array.from({ length: total }, (_, index) => <View key={index} style={[styles.segment, index < count && styles.filled]} />)}
@@ -82,10 +82,18 @@ export const puzzleText = StyleSheet.create({
   label: { color: puzzle.ink, fontSize: 14, fontFamily: fonts.button },
 });
 
-export function PuzzleButton({ children, onPress, quiet = false }: PropsWithChildren<{ onPress: () => void; quiet?: boolean }>) {
+export function PuzzleButton({ children, onPress, quiet = false, sunshine = false, disabled = false }: PropsWithChildren<{
+  onPress: () => void;
+  quiet?: boolean;
+  sunshine?: boolean;
+  disabled?: boolean;
+}>) {
+  const [focused, setFocused] = useState(false);
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.button, quiet && styles.quiet, pressed && styles.pressed]}>
-      <Text style={[styles.buttonText, quiet && styles.quietText]}>{children}</Text>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+      style={({ pressed }) => [styles.button, quiet && styles.quiet, sunshine && styles.sunshine, focused && styles.focused, (pressed || disabled) && styles.pressed]}>
+      <Text style={[styles.buttonText, quiet && styles.quietText, sunshine && styles.sunshineText]}>{children}</Text>
     </Pressable>
   );
 }
@@ -105,9 +113,12 @@ const styles = StyleSheet.create({
   track: { flexDirection: "row", gap: 4 },
   segment: { flex: 1, height: 7, borderRadius: 8, backgroundColor: puzzle.lilac },
   filled: { backgroundColor: puzzle.grape },
-  button: { borderRadius: 15, backgroundColor: puzzle.grape, minHeight: 48, paddingVertical: 11, paddingHorizontal: 16, alignItems: "center", justifyContent: "center" },
+  button: { borderRadius: 15, backgroundColor: puzzle.grape, minHeight: 48, paddingVertical: 9, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
   quiet: { backgroundColor: puzzle.lilac },
+  sunshine: { backgroundColor: puzzle.sunshine },
+  focused: { borderColor: puzzle.ink },
   buttonText: { color: puzzle.white, fontSize: 15, fontFamily: fonts.button, textAlign: "center" },
   quietText: { color: puzzle.grape },
+  sunshineText: { color: puzzle.ink },
   pressed: { opacity: 0.72 },
 });

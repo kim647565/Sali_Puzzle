@@ -18,11 +18,11 @@ export function RoundControls({ round }: { round: Round }) {
     <View style={styles.row}>
       <View style={styles.clock}>
         <Ionicons name="time-outline" size={19} color={puzzle.grape} />
-        <Text accessibilityLabel={`${Math.floor(seconds / 60)} minutes, ${seconds % 60} seconds played`} style={puzzleText.label}>{formatDuration(seconds)}</Text>
+        <Text accessibilityLabel={`${Math.floor(seconds / 60)} minuto at ${seconds % 60} segundo ng paglalaro`} style={puzzleText.label}>{formatDuration(seconds)}</Text>
       </View>
       {!round.result && <Pressable accessibilityRole="button" onPress={() => useAppStore.getState().setPaused(!round.paused)} style={({ pressed }) => [styles.pause, pressed && styles.pressed]}>
         <Ionicons name={round.paused ? "play" : "pause"} size={17} color={puzzle.grape} />
-        <Text style={puzzleText.label}>{round.paused ? "Resume" : "Pause"}</Text>
+        <Text style={puzzleText.label}>{round.paused ? "Ituloy" : "Ihinto Muna"}</Text>
       </Pressable>}
     </View>
   );
@@ -30,9 +30,9 @@ export function RoundControls({ round }: { round: Round }) {
 
 export function PausedRound() {
   return <View style={styles.panel}>
-    <Text style={puzzleText.heading}>Puzzle paused</Text>
-    <Text style={puzzleText.body}>Your answers are saved on this device.</Text>
-    <PuzzleButton onPress={() => useAppStore.getState().setPaused(false)}>Resume puzzle</PuzzleButton>
+    <Text style={puzzleText.heading}>Pansamantalang nakahinto</Text>
+    <Text style={puzzleText.body}>Naka-save sa aparatong ito ang mga sagot mo.</Text>
+    <PuzzleButton onPress={() => useAppStore.getState().setPaused(false)}>Ituloy ang Palaisipan</PuzzleButton>
   </View>;
 }
 

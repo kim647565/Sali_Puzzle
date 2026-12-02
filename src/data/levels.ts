@@ -1,102 +1,164 @@
 import { Level, Progress } from "../types";
 import { generateGrid } from "../engines/wordHunt";
 import { crosswordLayouts } from "./crosswordLayouts";
-import { lessonPractice } from "./lessonPractice";
 
-type LessonData = Omit<Level, "grid" | "clues" | "example" | "summary"> & { clues: Pick<Level["clues"][number], "number" | "clue" | "answer">[] };
+type LessonData = Omit<Level, "grid" | "huntWords" | "clues"> & {
+  clues: Pick<Level["clues"][number], "clue" | "answer">[];
+};
 
 const lessons: LessonData[] = [
   {
-    id: "plants", number: 1, title: "Parts of a plant", topic: "Living things", difficulty: "Easy",
-    lesson: "Plants are living things. Their roots take in water, stems support the plant, and leaves use sunlight to make food.",
-    objectives: ["Name three plant parts", "Explain what each part does"],
+    id: "tula-kahulugan", number: 1, title: "Kahulugan ng Tula", difficulty: "Easy",
     vocabulary: [
-      { word: "ROOTS", definition: "Plant parts that absorb water and hold the plant in soil." },
-      { word: "STEM", definition: "The part that supports the plant and carries water." },
-      { word: "LEAF", definition: "The part that uses sunlight to make food." }
+      { word: "TULA", definition: "Masining na anyo ng panitikan na karaniwang binubuo ng mga taludtod." },
+      { word: "DIWA", definition: "Kaisipang ipinahahayag ng isang akda." },
+      { word: "TINIG", definition: "Boses na naririnig o nadarama ng mambabasa sa tula." },
     ],
-    huntWords: ["ROOTS", "STEM", "LEAF"],
     clues: [
-      { number: 1, clue: "These absorb water from soil.", answer: "ROOTS" },
-      { number: 2, clue: "It supports the plant.", answer: "STEM" },
-      { number: 3, clue: "It uses sunlight to make food.", answer: "LEAF" }
-    ]
+      { clue: "Anong anyo ng panitikan ang karaniwang may mga taludtod at saknong?", answer: "TULA" },
+      { clue: "Ano ang tawag sa kaisipang ipinahahayag ng akda?", answer: "DIWA" },
+      { clue: "Anong salita ang kasingkahulugan ng boses?", answer: "TINIG" },
+    ],
   },
   {
-    id: "animals", number: 2, title: "Animal adaptations", topic: "Animals", difficulty: "Easy",
-    lesson: "Animals have body parts and behaviors that help them live in their habitats. These helpful traits are adaptations.",
-    objectives: ["Define adaptation", "Connect traits to habitats"],
-    vocabulary: [{ word: "WING", definition: "A body part used by many animals for flight." }, { word: "TAIL", definition: "A body part that can help an animal balance." }, { word: "CLAW", definition: "A sharp nail used for grasping or defense." }],
-    huntWords: ["WING", "TAIL", "CLAW"],
-    clues: [{ number: 1, clue: "It can help a bird fly.", answer: "WING" }, { number: 2, clue: "It can help a cat balance.", answer: "TAIL" }, { number: 3, clue: "A sharp nail on an animal.", answer: "CLAW" }]
+    id: "tula-balagtas", number: 2, title: "Ang Gubat sa Florante at Laura", difficulty: "Easy",
+    vocabulary: [
+      { word: "GUBAT", definition: "Lugar na maraming puno at halaman." },
+      { word: "DAWAG", definition: "Masukal na mga halamang may tinik." },
+      { word: "SIKAT", definition: "Liwanag na nagmumula sa araw." },
+    ],
+    clues: [
+      { clue: "Saan nagaganap ang paglalarawan sa unang saknong?", answer: "GUBAT" },
+      { clue: "Anong matinik na halaman ang binanggit sa ikalawang taludtod?", answer: "DAWAG" },
+      { clue: "Anong salita ang bubuo sa pariralang “___ ng araw”?", answer: "SIKAT" },
+    ],
   },
   {
-    id: "body", number: 3, title: "The human body", topic: "Health", difficulty: "Easy",
-    lesson: "Our body systems work together. The heart pumps blood, lungs help us breathe, and the brain processes information.",
-    objectives: ["Identify body parts", "Describe one body function"],
-    vocabulary: [{ word: "HEART", definition: "A muscle that pumps blood." }, { word: "LUNGS", definition: "Organs that help us breathe." }, { word: "BRAIN", definition: "The organ that helps you think and controls your movements." }],
-    huntWords: ["HEART", "LUNGS", "BRAIN"],
-    clues: [{ number: 1, clue: "It pumps blood.", answer: "HEART" }, { number: 2, clue: "They help you breathe.", answer: "LUNGS" }, { number: 3, clue: "It helps you think and controls your movements.", answer: "BRAIN" }]
+    id: "tula-sukat-tugma", number: 3, title: "Sukat at Tugma", difficulty: "Easy",
+    vocabulary: [
+      { word: "SUKAT", definition: "Bilang ng pantig sa bawat taludtod." },
+      { word: "TUGMA", definition: "Pagkakahawig ng tunog sa hulihan ng mga taludtod." },
+      { word: "HIMIG", definition: "Daloy o tunog na naririnig sa pagbigkas." },
+    ],
+    clues: [
+      { clue: "Anong elemento ang natutukoy sa pagbilang ng pantig sa taludtod?", answer: "SUKAT" },
+      { clue: "Ano ang tawag sa pagkakahawig ng hulihang tunog ng mga taludtod?", answer: "TUGMA" },
+      { clue: "Ano ang tawag sa tunog o daloy na nalilikha sa pagbigkas ng tula?", answer: "HIMIG" },
+    ],
   },
   {
-    id: "weather", number: 4, title: "Weather watchers", topic: "Earth science", difficulty: "Medium",
-    lesson: "Weather describes what the air is like at a place and time. Temperature, wind, clouds, and rain can change from hour to hour.",
-    objectives: ["Name common weather factors", "Describe a changing sky"],
-    vocabulary: [{ word: "CLOUD", definition: "A collection of tiny water drops or ice crystals in the sky." }, { word: "WIND", definition: "Moving air." }, { word: "RAIN", definition: "Water that falls from clouds." }],
-    huntWords: ["CLOUD", "WIND", "RAIN"],
-    clues: [{ number: 1, clue: "It floats in the sky as water drops or ice.", answer: "CLOUD" }, { number: 2, clue: "It is moving air.", answer: "WIND" }, { number: 3, clue: "It falls from clouds.", answer: "RAIN" }]
+    id: "tula-anyo", number: 4, title: "Pantig, Taludtod at Saknong", difficulty: "Medium",
+    vocabulary: [
+      { word: "PANTIG", definition: "Bahagi ng salitang binibigkas sa isang kumpas." },
+      { word: "SAKNONG", definition: "Pangkat ng mga taludtod sa isang tula." },
+      { word: "LINYA", definition: "Isang hanay ng mga salita. Sa tula, tinatawag din itong taludtod." },
+    ],
+    clues: [
+      { clue: "Ano ang tawag sa bawat bahagi ng salitang binibigkas sa isang kumpas?", answer: "PANTIG" },
+      { clue: "Ano ang tawag sa pangkat ng mga taludtod?", answer: "SAKNONG" },
+      { clue: "Anong karaniwang salita ang katumbas ng isang taludtod?", answer: "LINYA" },
+    ],
   },
   {
-    id: "solar", number: 5, title: "Solar system", topic: "Space", difficulty: "Medium",
-    lesson: "The Solar System includes the Sun, planets, moons, asteroids, and comets. The Sun's gravity keeps planets in orbit.",
-    objectives: ["Name a planet", "Explain why planets orbit"],
-    vocabulary: [{ word: "SUN", definition: "The star at the center of our Solar System." }, { word: "MOON", definition: "A natural object that orbits a planet." }, { word: "ORBIT", definition: "A repeated path around another object." }],
-    huntWords: ["SUN", "MOON", "ORBIT"],
-    clues: [{ number: 1, clue: "It is the star at our system's center.", answer: "SUN" }, { number: 2, clue: "It travels around a planet.", answer: "MOON" }, { number: 3, clue: "It is a repeated path.", answer: "ORBIT" }]
+    id: "tula-kariktan", number: 5, title: "Kariktan at Pagpili ng Salita", difficulty: "Medium",
+    vocabulary: [
+      { word: "KARIKTAN", definition: "Kagandahan ng pagpapahayag sa tula." },
+      { word: "DAMDAMIN", definition: "Nararamdaman, tulad ng lungkot o tuwa." },
+      { word: "PAGSINTA", definition: "Masining na salita para sa pag-ibig." },
+    ],
+    clues: [
+      { clue: "Anong elemento ng tula ang tumutukoy sa ganda ng pagpapahayag?", answer: "KARIKTAN" },
+      { clue: "Ano ang tawag sa nararamdamang lungkot o tuwa?", answer: "DAMDAMIN" },
+      { clue: "Anong salita sa aralin ang kasingkahulugan ng pag-ibig?", answer: "PAGSINTA" },
+    ],
   },
   {
-    id: "environment", number: 6, title: "Protecting nature", topic: "Environment", difficulty: "Medium",
-    lesson: "People can care for the environment by reducing waste, reusing objects, recycling materials, and saving water.",
-    objectives: ["Identify three ways to protect nature", "Explain a reuse practice"],
-    vocabulary: [{ word: "WASTE", definition: "Material that is no longer useful." }, { word: "RECYCLE", definition: "To process used material into something new." }, { word: "WATER", definition: "A resource needed by plants, animals, and people." }],
-    huntWords: ["WASTE", "RECYCLE", "WATER"],
-    clues: [{ number: 1, clue: "Material that is no longer useful.", answer: "WASTE" }, { number: 2, clue: "Turn used material into something new.", answer: "RECYCLE" }, { number: 3, clue: "A resource needed by all living things.", answer: "WATER" }]
+    id: "tula-pagsusuri", number: 6, title: "Persona, Paksa at Tono", difficulty: "Medium",
+    vocabulary: [
+      { word: "PERSONA", definition: "Nagsasalita sa tula." },
+      { word: "PAKSA", definition: "Pinag-uusapan sa isang akda." },
+      { word: "TONO", definition: "Damdaming ipinahahayag sa tula." },
+    ],
+    clues: [
+      { clue: "Ano ang tawag sa nagsasalita sa tula?", answer: "PERSONA" },
+      { clue: "Ano ang tawag sa bagay o usaping tinatalakay?", answer: "PAKSA" },
+      { clue: "Anong elemento ang maririnig sa malungkot na paraan ng pagpapahayag?", answer: "TONO" },
+    ],
   },
   {
-    id: "matter", number: 7, title: "States of matter", topic: "Physical science", difficulty: "Medium",
-    lesson: "Matter has different states. Solids keep their shape, liquids flow, and gases spread to fill available space.",
-    objectives: ["Name the three common states", "Compare solid and gas behavior"],
-    vocabulary: [{ word: "SOLID", definition: "Matter that keeps its shape." }, { word: "LIQUID", definition: "Matter that flows and takes the shape of its container." }, { word: "GAS", definition: "Matter that spreads to fill available space." }],
-    huntWords: ["SOLID", "LIQUID", "GAS"],
-    clues: [{ number: 1, clue: "Matter that keeps its shape.", answer: "SOLID" }, { number: 2, clue: "Matter that flows.", answer: "LIQUID" }, { number: 3, clue: "Matter that spreads into space.", answer: "GAS" }]
+    id: "tula-talinghaga", number: 7, title: "Talinghaga at Simbolismo", difficulty: "Hard",
+    vocabulary: [
+      { word: "TALINGHAGA", definition: "Pahayag na nagpapahiwatig ng mas malalim na kahulugan." },
+      { word: "SIMBOLISMO", definition: "Paggamit ng bagay o lugar upang kumatawan sa isang ideya." },
+      { word: "LARAWAN", definition: "Anyong nabubuo sa isip mula sa paglalarawan." },
+    ],
+    clues: [
+      { clue: "Ano ang tawag sa masining na pahayag na may nakatagong kahulugan?", answer: "TALINGHAGA" },
+      { clue: "Anong paraan ng pagpapahayag ang ginamit kung ang gubat ay kumakatawan sa pagsubok?", answer: "SIMBOLISMO" },
+      { clue: "Anong salita ang bubuo sa terminong “___-diwa”?", answer: "LARAWAN" },
+    ],
   },
   {
-    id: "geography", number: 8, title: "Our world map", topic: "Geography", difficulty: "Hard",
-    lesson: "Maps use symbols and directions to represent places. Continents are large land areas, while oceans are vast bodies of water.",
-    objectives: ["Identify a continent", "Explain how maps show places"],
-    vocabulary: [{ word: "MAP", definition: "A drawing that represents a place." }, { word: "OCEAN", definition: "A very large body of salt water." }, { word: "CONTINENT", definition: "One of Earth's largest land areas." }],
-    huntWords: ["MAP", "OCEAN", "CONTINENT"],
-    clues: [{ number: 1, clue: "It represents a place.", answer: "MAP" }, { number: 2, clue: "A very large body of salt water.", answer: "OCEAN" }, { number: 3, clue: "One of Earth's largest land areas.", answer: "CONTINENT" }]
+    id: "tula-paghahanda", number: 8, title: "Paghahanda sa Pagsulat", difficulty: "Hard",
+    vocabulary: [
+      { word: "LAYUNIN", definition: "Dahilan kung bakit isinusulat ang tula o bungang nais makamit." },
+      { word: "MENSAHE", definition: "Kaisipang nais ipaabot sa mambabasa." },
+      { word: "BALANGKAS", definition: "Plano ng pagkakasunod-sunod ng mga ideya bago sumulat." },
+    ],
+    clues: [
+      { clue: "Ano ang itinatakda mo kapag tinanong mo ang sarili kung bakit ka susulat?", answer: "LAYUNIN" },
+      { clue: "Ano ang tawag sa nais mong ipaabot sa mambabasa?", answer: "MENSAHE" },
+      { clue: "Anong plano ang tumutulong na ayusin ang mga ideya bago sumulat?", answer: "BALANGKAS" },
+    ],
   },
   {
-    id: "filipino", number: 9, title: "Filipino word garden", topic: "Filipino vocabulary", difficulty: "Hard",
-    lesson: "In Filipino, araw means sun, araw means day in context, and ulan means rain. Meaning can depend on how words are used.",
-    objectives: ["Recognize basic Filipino words", "Match each word to meaning"],
-    vocabulary: [{ word: "ARAW", definition: "Sun or day." }, { word: "ULAN", definition: "Rain." }, { word: "HALAMAN", definition: "Plant." }],
-    huntWords: ["ARAW", "ULAN", "HALAMAN"],
-    clues: [{ number: 1, clue: "It can mean sun or day.", answer: "ARAW" }, { number: 2, clue: "It means rain.", answer: "ULAN" }, { number: 3, clue: "It means plant.", answer: "HALAMAN" }]
+    id: "tula-burador", number: 9, title: "Pagsulat ng Unang Burador", difficulty: "Hard",
+    vocabulary: [
+      { word: "TAYUTAY", definition: "Masining na paraan ng pagpapahayag, gaya ng pagtutulad at pagwawangis." },
+      { word: "TALUDTOD", definition: "Isang linya sa tula." },
+      { word: "BURADOR", definition: "Unang bersiyon ng sulatin na maaari pang baguhin." },
+    ],
+    clues: [
+      { clue: "Saan nabibilang ang pagtutulad, pagwawangis at pagsasatao?", answer: "TAYUTAY" },
+      { clue: "Ano ang tawag sa isang linya ng tula?", answer: "TALUDTOD" },
+      { clue: "Ano ang tawag sa unang bersiyon ng tulang rerebisahin pa?", answer: "BURADOR" },
+    ],
   },
   {
-    id: "science", number: 10, title: "Science detective", topic: "General science", difficulty: "Hard",
-    lesson: "Science uses observations and evidence to answer questions. A hypothesis is a testable prediction about what may happen.",
-    objectives: ["Describe an observation", "Explain a testable hypothesis"],
-    vocabulary: [{ word: "TEST", definition: "A careful procedure used to find information." }, { word: "DATA", definition: "Recorded observations or measurements." }, { word: "HYPOTHESIS", definition: "A testable prediction." }],
-    huntWords: ["TEST", "DATA", "HYPOTHESIS"],
-    clues: [{ number: 1, clue: "A careful procedure used to find information.", answer: "TEST" }, { number: 2, clue: "Recorded observations or measurements.", answer: "DATA" }, { number: 3, clue: "A testable prediction.", answer: "HYPOTHESIS" }]
-  }
+    id: "tula-rebisyon", number: 10, title: "Pagbasa at Rebisyon", difficulty: "Hard",
+    vocabulary: [
+      { word: "REBISYON", definition: "Muling pagbasa, pagsusuri at pagbabago upang mapahusay ang isinulat." },
+      { word: "BAYBAY", definition: "Wastong pagkakasunod-sunod ng mga titik sa isang salita." },
+      { word: "BANTAS", definition: "Mga tandang gaya ng kuwit, tuldok at tandang pananong." },
+    ],
+    clues: [
+      { clue: "Ano ang tawag sa muling pagsusuri at pagpapahusay ng burador?", answer: "REBISYON" },
+      { clue: "Ano ang sinusuri kapag tinitingnan kung tama ang mga titik sa isang salita?", answer: "BAYBAY" },
+      { clue: "Ano ang tawag sa mga tandang gaya ng kuwit at tuldok?", answer: "BANTAS" },
+    ],
+  },
 ];
 
 const gridSizes = { Easy: 5, Medium: 8, Hard: 12 };
+
+export const difficultyLabels: Record<Level["difficulty"], string> = {
+  Easy: "Madali",
+  Medium: "Katamtaman",
+  Hard: "Mahirap",
+};
+
+export const legacyLevelTitles: Readonly<Record<string, string>> = {
+  plants: "Mga Bahagi ng Halaman",
+  animals: "Pag-angkop ng mga Hayop",
+  body: "Katawan ng Tao",
+  weather: "Panahon",
+  solar: "Sistemang Solar",
+  environment: "Pangangalaga sa Kalikasan",
+  matter: "Mga Anyo ng Materya",
+  geography: "Mapa ng Mundo",
+  filipino: "Talasalitaan sa Filipino",
+  science: "Detektib sa Agham",
+};
 
 export const levels: Level[] = lessons.map((lesson) => {
   const entries = lesson.clues.map((clue, index) => {
@@ -109,11 +171,12 @@ export const levels: Level[] = lessons.map((lesson) => {
     if (!numbers.has(key)) numbers.set(key, numbers.size + 1);
     return { ...clue, number: numbers.get(key)! };
   });
+  const huntWords = lesson.vocabulary.map(({ word }) => word);
   return {
     ...lesson,
-    ...lessonPractice[lesson.id],
     clues,
-    grid: generateGrid(lesson.huntWords, gridSizes[lesson.difficulty], lesson.number * 31, lesson.difficulty !== "Easy"),
+    huntWords,
+    grid: generateGrid(huntWords, gridSizes[lesson.difficulty], lesson.number * 31, lesson.difficulty !== "Easy"),
   };
 });
 

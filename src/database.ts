@@ -1,4 +1,5 @@
 import * as SQLite from "expo-sqlite";
+import { lessonCatalog, lessonPlainText, levelReading } from "./data/lessonDocument";
 import { getLevel, levels } from "./data/levels";
 import { Progress } from "./types";
 import { AnswerLog, Attempt, pointsPerAnswer, Round } from "./engines/round";
@@ -50,21 +51,27 @@ export function initializeDatabase() {
     );
     CREATE INDEX IF NOT EXISTS answer_logs_attempt ON answer_logs (attempt_id);
   `);
-  if ((database.getFirstSync<{ user_version: number }>("PRAGMA user_version")?.user_version ?? 0) >= 1) return;
+  const version = database.getFirstSync<{ user_version: number }>("PRAGMA user_version")?.user_version ?? 0;
+  if (version >= 3) return;
   database.withTransactionSync(() => {
-    const now = new Date().toISOString();
-    for (const level of levels) {
-      database.runSync("INSERT INTO levels VALUES (?, ?, ?, ?, ?, ?)", level.id, level.number, level.title, level.difficulty, level.grid.length, now);
-      database.runSync("INSERT INTO lessons VALUES (?, ?, ?, ?, ?, ?)", level.id, level.id, level.title, JSON.stringify(level.objectives), level.lesson, level.summary);
-      for (const word of level.vocabulary) database.runSync("INSERT INTO word_hunt_words VALUES (?, ?, ?)", level.id, word.word, word.definition);
-      for (const clue of level.clues) database.runSync("INSERT INTO crossword_clues VALUES (?, ?, ?, ?, ?, ?, ?)", level.id, clue.number, clue.direction, clue.clue, clue.answer, clue.row, clue.column);
+    if (version < 2) {
+      const now = new Date().toISOString();
+      for (const level of levels) {
+        database.runSync("INSERT INTO levels VALUES (?, ?, ?, ?, ?, ?)", level.id, level.number, level.title, level.difficulty, level.grid.length, now);
+        for (const word of level.vocabulary) database.runSync("INSERT INTO word_hunt_words VALUES (?, ?, ?)", level.id, word.word, word.definition);
+        for (const clue of level.clues) database.runSync("INSERT INTO crossword_clues VALUES (?, ?, ?, ?, ?, ?, ?)", level.id, clue.number, clue.direction, clue.clue, clue.answer, clue.row, clue.column);
+      }
     }
-    database.execSync(`
-      INSERT OR IGNORE INTO player_progress (player_id, level_id, status, best_score, best_stars)
-      SELECT progress.player_id, progress.level_id, progress.status, progress.best_score, progress.stars
-      FROM progress JOIN players ON players.id = progress.player_id JOIN levels ON levels.id = progress.level_id;
-      PRAGMA user_version = 1;
-    `);
+    for (const level of levels) {
+      const { lessonId, sections } = levelReading[level.id];
+      database.runSync(
+        `INSERT INTO lessons (id, level_id, title, objectives, content, summary) VALUES (?, ?, ?, '[]', ?, '')
+         ON CONFLICT(level_id) DO UPDATE SET title = excluded.title, objectives = excluded.objectives,
+         content = excluded.content, summary = excluded.summary`,
+        level.id, level.id, lessonCatalog[lessonId].title, lessonPlainText(sections),
+      );
+    }
+    database.execSync("PRAGMA user_version = 3");
   });
 }
 
@@ -83,8 +90,13 @@ export function touchPlayer(id: string) {
 
 export function loadProgress(playerId: string): Progress {
   const rows = database.getAllSync<{ level_id: string; status: Progress[string]["status"]; best_score: number; stars: number }>(
-    "SELECT level_id, status, best_score, best_stars AS stars FROM player_progress WHERE player_id = ?",
-    playerId
+    `SELECT level_id, status, best_score, best_stars AS stars FROM player_progress WHERE player_id = ?
+     UNION ALL
+     SELECT level_id, status, best_score, stars FROM progress AS legacy
+     WHERE player_id = ? AND NOT EXISTS (
+       SELECT 1 FROM player_progress WHERE player_id = legacy.player_id AND level_id = legacy.level_id
+     )`,
+    playerId, playerId,
   );
   return Object.fromEntries(rows.map((row) => [row.level_id, { status: row.status, bestScore: row.best_score, stars: row.stars }]));
 }
@@ -121,9 +133,9 @@ export function savePreferences(playerId: string, preferences: Preferences) {
 }
 
 export function loadOpenRounds(playerId: string): Round[] {
-  return database.getAllSync<{ round_json: string }>(
-    "SELECT round_json FROM game_attempts WHERE player_id = ? AND status = 'IN_PROGRESS' ORDER BY updated_at DESC, rowid DESC", playerId,
-  ).map((row) => JSON.parse(row.round_json));
+  return database.getAllSync<{ level_id: string; round_json: string }>(
+    "SELECT level_id, round_json FROM game_attempts WHERE player_id = ? AND status = 'IN_PROGRESS' ORDER BY updated_at DESC, rowid DESC", playerId,
+  ).filter((row) => getLevel(row.level_id)).map((row) => JSON.parse(row.round_json));
 }
 
 export function saveRound(round: Round, log?: AnswerLog) {

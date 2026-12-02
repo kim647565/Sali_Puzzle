@@ -7,11 +7,11 @@ import { PuzzleButton, PuzzleProgress, puzzle, puzzleText } from "../src/compone
 import { useAppStore } from "../src/store";
 
 const steps = [
-  { title: "Start with a lesson", icon: "book-outline", description: "Choose an unlocked level. Read the lesson and notice the key words. You’ll find those same words in both puzzles." },
-  { title: "Trace a hidden word", icon: "search-outline", description: "Swipe in a straight line across or down. Medium and hard levels also use diagonals. Try tapping the first and last letters of SUN below." },
-  { title: "Check your selection", icon: "checkmark-circle-outline", description: "Found words stay highlighted and earn 100 points each. If you’re stuck, tap Hint to see a starting letter." },
-  { title: "Solve the crossword", icon: "grid-outline", description: "Pick an Across or Down clue. Type your answer or fill it from the word bank, then tap Check answer. Solved clues earn 100 points and share their letters with intersecting clues." },
-  { title: "Open the next level", icon: "star-outline", description: "Finish both puzzles and tap View results. Your score, stars, and accuracy are saved in View records, and the next level unlocks." },
+  { title: "Magsimula sa Aralin", icon: "book-outline", description: "Pumili ng yugtong maaari nang laruin. Basahin ang aralin at tandaan ang mahahalagang salita. Magagamit mo ang mga ito sa dalawang palaisipan." },
+  { title: "Hanapin ang Nakatagong Salita", icon: "search-outline", description: "Ihagod ang daliri nang pahalang o pababa. Sa katamtaman at mahirap na yugto, maaari ring pahilis. Subukang pindutin ang una at huling titik ng TULA sa ibaba." },
+  { title: "Suriin ang Napiling Salita", icon: "checkmark-circle-outline", description: "Mananatiling may kulay ang mga salitang nahanap mo. Bawat isa ay may 100 puntos. Piliin ang Pahiwatig para makita ang unang titik ng isang salita." },
+  { title: "Sagutan ang Pahalang-Pababa", icon: "grid-outline", description: "Pumili ng tanong na pahalang o pababa. I-type ang sagot o piliin ito sa mga salita, saka pindutin ang Suriin ang Sagot. May 100 puntos ang bawat tamang sagot. Ang titik sa pinagtagpuan ay kasama sa dalawang sagot." },
+  { title: "Buksan ang Susunod na Yugto", icon: "star-outline", description: "Tapusin ang dalawang palaisipan at piliin ang Tingnan ang Resulta. Makikita sa Mga Tala ang mga puntos, bituin at bahagdan ng tamang sagot. Maaari mo nang laruin ang susunod na yugto." },
 ] as const;
 
 export default function HowToPlay() {
@@ -28,32 +28,32 @@ export default function HowToPlay() {
   }
 
   return <Screen background={puzzle.paper}>
-    <Text accessibilityRole="header" style={puzzleText.title}>How to play</Text>
-    <PuzzleProgress count={step + 1} total={steps.length} label="steps" />
+    <Text accessibilityRole="header" style={puzzleText.title}>Paano Maglaro</Text>
+    <PuzzleProgress count={step + 1} total={steps.length} label="hakbang" />
     <View style={styles.lesson}>
       <Ionicons name={info.icon} color={puzzle.grape} size={32} />
       <Text style={puzzleText.heading}>{info.title}</Text>
       <Text style={puzzleText.body}>{info.description}</Text>
       {step === 1 && <View style={styles.demo}>
         <View style={styles.letters}>
-          {["S", "U", "N", "K"].map((letter, index) => <Pressable key={letter} accessibilityRole="button" accessibilityState={{ selected: (start && index === 0) || (demo === "found" && index < 3) }} onPress={() => {
+          {["T", "U", "L", "A", "K"].map((letter, index) => <Pressable key={letter} accessibilityRole="button" accessibilityState={{ selected: (start && index === 0) || (demo === "found" && index < 4) }} onPress={() => {
             if (index === 0) {
               setStart(true);
               setDemo("idle");
             } else {
-              setDemo(index === 2 && start ? "found" : "again");
+              setDemo(index === 3 && start ? "found" : "again");
               setStart(false);
             }
-          }} style={[styles.letter, start && index === 0 && styles.selected, demo === "found" && index < 3 && styles.found]}>
-            <Text style={[puzzleText.heading, demo === "found" && index < 3 && styles.foundText]}>{letter}</Text>
+          }} style={[styles.letter, start && index === 0 && styles.selected, demo === "found" && index < 4 && styles.found]}>
+            <Text style={[puzzleText.heading, demo === "found" && index < 4 && styles.foundText]}>{letter}</Text>
           </Pressable>)}
         </View>
-        <Text accessibilityLiveRegion="polite" style={puzzleText.label}>{demo === "found" ? "You found SUN!" : demo === "again" ? "Try tapping S, then N." : start ? "S selected. Tap N to finish." : "Tap S to begin."}</Text>
+        <Text accessibilityLiveRegion="polite" style={puzzleText.label}>{demo === "found" ? "Nahanap mo ang TULA!" : demo === "again" ? "Pindutin ang T at pagkatapos ay ang A." : start ? "Napili ang T. Pindutin ang A para matapos." : "Pindutin ang T para magsimula."}</Text>
       </View>}
     </View>
-    <PuzzleButton onPress={last ? finish : () => setStep(step + 1)}>{last ? "Finish" : "Next"}</PuzzleButton>
-    {step > 0 && <PuzzleButton quiet onPress={() => setStep(step - 1)}>Previous</PuzzleButton>}
-    {!last && <PuzzleButton quiet onPress={finish}>Skip tutorial</PuzzleButton>}
+    <PuzzleButton onPress={last ? finish : () => setStep(step + 1)}>{last ? "Tapusin" : "Susunod"}</PuzzleButton>
+    {step > 0 && <PuzzleButton quiet onPress={() => setStep(step - 1)}>Bumalik</PuzzleButton>}
+    {!last && <PuzzleButton quiet onPress={finish}>Laktawan ang Gabay</PuzzleButton>}
   </Screen>;
 }
 

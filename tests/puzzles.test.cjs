@@ -46,9 +46,9 @@ test("grid generation is reproducible and rejects words that cannot fit", () => 
 });
 
 test("writing to a crossing cannot overwrite a locked letter", () => {
-  const clue = levels[0].clues.find((item) => item.answer === "ROOTS");
+  const clue = levels[0].clues.find((item) => item.answer === "TULA");
   const crossing = clueCells(clue).at(-1).key;
-  expect(writeClue(clue, "ROOTT", { [crossing]: "S" }, new Set([crossing]))[crossing]).toBe("S");
+  expect(writeClue(clue, "TULO", { [crossing]: "A" }, new Set([crossing]))[crossing]).toBe("A");
 });
 
 test.each([[0, 3, 100], [1, 2, 600 / 7], [2, 2, 75], [3, 1, 600 / 9]])("score and stars with %s wrong attempts", (wrong, stars, accuracy) => {

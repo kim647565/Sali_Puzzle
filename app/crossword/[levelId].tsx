@@ -13,14 +13,16 @@ import { useAppStore } from "../../src/store";
 import { Level } from "../../src/types";
 import { fonts } from "../../src/theme";
 
+const directionLabels = { across: "Pahalang", down: "Pababa" } as const;
+
 export default function Crossword() {
   const { levelId } = useLocalSearchParams<{ levelId: string }>();
   const level = getLevel(levelId);
   const round = useAppStore((state) => state.round);
   if (!level || round?.levelId !== level.id || !level.huntWords.every((word) => round.found[word])) {
-    return <Screen><Text>Find all the hidden words to open the crossword.</Text><PuzzleButton onPress={() => router.replace("/levels")}>Go to levels</PuzzleButton></Screen>;
+    return <Screen><Text>Hanapin ang lahat ng nakatagong salita para mabuksan ang palaisipang pahalang-pababa.</Text><PuzzleButton onPress={() => router.replace("/levels")}>Tingnan ang mga yugto</PuzzleButton></Screen>;
   }
-  if (round.paused) return <PuzzleScreen level={level} stage="Crossword"><PausedRound /></PuzzleScreen>;
+  if (round.paused) return <PuzzleScreen level={level} stage="Pahalang-Pababa"><PausedRound /></PuzzleScreen>;
   return <CrosswordBoard key={round.id} level={level} round={round} />;
 }
 
@@ -63,18 +65,18 @@ function CrosswordBoard({ level, round }: { level: Level; round: Round }) {
     const answer = currentCells.map((cell) => letters[cell.key] ?? " ").join("");
     const result = answer.includes(" ") ? "incomplete" : store.submitClue(clueId(current), answer);
     if (result === "incomplete") {
-      setError(`Fill all ${current.answer.length} letters first.`);
+      setError(`Punan muna ang lahat ng ${current.answer.length} titik.`);
       return;
     }
     if (result === "wrong") {
       playFeedback(false);
-      setError("Try again. Which word matches this clue?");
+      setError("Subukan muli. Aling salita ang tugma sa tanong?");
       return;
     }
     playFeedback(true);
     Keyboard.dismiss();
     setError("");
-    setAnnouncement(`Clue ${current.number} solved! +${pointsPerAnswer} points`);
+    setAnnouncement(`Tama ang sagot sa bilang ${current.number}! +${pointsPerAnswer} puntos`);
     setCurrent(level.clues.find((clue) => !useAppStore.getState().round?.solved.includes(clueId(clue))));
     setSelected(undefined);
     setEditingCell(undefined);
@@ -83,31 +85,31 @@ function CrosswordBoard({ level, round }: { level: Level; round: Round }) {
   function reveal() {
     const cell = currentCells.find((item) => !locked.has(item.key) && round.letters[item.key] !== item.letter);
     if (!cell) {
-      setAnnouncement("All the letters for this clue are filled. Tap Check.");
+      setAnnouncement("Kumpleto na ang mga titik. Piliin ang Suriin ang Sagot.");
       return;
     }
     const store = useAppStore.getState();
     store.writeLetters({ ...round.letters, [cell.key]: cell.letter }, true);
     setSelected(cell.key);
     setError("");
-    setAnnouncement("One letter revealed.");
+    setAnnouncement("May isang titik na ipinakita.");
   }
 
   function finish() {
     try {
       if (useAppStore.getState().finishRound(level.id)) router.replace(`/results/${level.id}`);
     } catch {
-      setError("Your answers are still here. Tap View results to try saving again.");
+      setError("Narito pa ang mga sagot mo. Piliin ang Tingnan ang Resulta para subukang i-save itong muli.");
     }
   }
 
   return (
-    <PuzzleScreen level={level} stage="Crossword">
+    <PuzzleScreen level={level} stage="Pahalang-Pababa">
       <View>
-        <Text accessibilityRole="header" style={puzzleText.title}>Crossword</Text>
+        <Text accessibilityRole="header" style={puzzleText.title}>Pahalang-Pababa</Text>
         <Text style={puzzleText.body}>{level.title}</Text>
       </View>
-      <PuzzleProgress count={round.solved.length} total={level.clues.length} label="clues solved" points={(Object.keys(round.found).length + round.solved.length) * pointsPerAnswer} />
+      <PuzzleProgress count={round.solved.length} total={level.clues.length} label="nasagutang tanong" points={(Object.keys(round.found).length + round.solved.length) * pointsPerAnswer} />
       <RoundControls round={round} />
       <View style={styles.board}>
         <View onLayout={(event) => setBoardWidth(event.nativeEvent.layout.width)} style={[styles.grid, { maxWidth: board.columns * 46 }]}>
@@ -122,7 +124,7 @@ function CrosswordBoard({ level, round }: { level: Level; round: Round }) {
                   <Pressable
                     key={key}
                     accessibilityRole="button"
-                    accessibilityLabel={`Row ${row + 1}, column ${column + 1}, ${round.letters[key] ?? "blank"}${solved ? ", solved" : ""}`}
+                    accessibilityLabel={`Hilirang ${row + 1}, kolum ${column + 1}, ${round.letters[key] ?? "walang titik"}${solved ? ", nasagutan" : ""}`}
                     accessibilityState={{ selected: path.has(key), disabled: done }}
                     disabled={done}
                     onPress={() => {
@@ -144,12 +146,12 @@ function CrosswordBoard({ level, round }: { level: Level; round: Round }) {
 
       {current && (
         <View style={styles.editor}>
-          <Text style={puzzleText.heading}>{current.number} {current.direction}</Text>
+          <Text style={puzzleText.heading}>{current.number} {directionLabels[current.direction]}</Text>
           <Text style={puzzleText.body}>{current.clue}</Text>
           <TextInput
             key={activeCell?.key ?? `${current.number}:${current.direction}`}
-            accessibilityLabel={activeCell ? `Letter in row ${activeCell.row + 1}, column ${activeCell.column + 1}` : `Answer for ${current.number} ${current.direction}, ${current.answer.length} letters`}
-            placeholder={activeCell ? "Type one letter" : `Type ${current.answer.length} letters`}
+            accessibilityLabel={activeCell ? `Titik sa hilirang ${activeCell.row + 1}, kolum ${activeCell.column + 1}` : `Sagot sa bilang ${current.number} na ${directionLabels[current.direction]}, ${current.answer.length} titik`}
+            placeholder={activeCell ? "Maglagay ng isang titik" : `Maglagay ng ${current.answer.length} titik`}
             placeholderTextColor={puzzle.grape}
             autoCapitalize="characters"
             autoCorrect={false}
@@ -175,21 +177,21 @@ function CrosswordBoard({ level, round }: { level: Level; round: Round }) {
             style={[styles.input, !!error && styles.inputError]}
           />
           <View style={styles.actions}>
-            <PuzzleButton onPress={check}>Check answer</PuzzleButton>
-            <PuzzleButton quiet onPress={reveal}>Hint</PuzzleButton>
-            {activeCell && <PuzzleButton quiet onPress={() => setEditingCell(undefined)}>Edit whole answer</PuzzleButton>}
+            <PuzzleButton onPress={check}>Suriin ang Sagot</PuzzleButton>
+            <PuzzleButton quiet onPress={reveal}>Pahiwatig</PuzzleButton>
+            {activeCell && <PuzzleButton quiet onPress={() => setEditingCell(undefined)}>Baguhin ang Buong Sagot</PuzzleButton>}
           </View>
         </View>
       )}
       {(error || announcement) !== "" && <Text accessibilityLiveRegion="polite" style={[styles.message, error ? styles.error : styles.success]}>{error || announcement}</Text>}
-      {done ? <PuzzleButton onPress={finish}>View results</PuzzleButton> : <View style={styles.bank}>
-        <Text style={puzzleText.heading}>Word bank</Text>
+      {done ? <PuzzleButton onPress={finish}>Tingnan ang Resulta</PuzzleButton> : <View style={styles.bank}>
+        <Text style={puzzleText.heading}>Mga Pagpipiliang Salita</Text>
         <View style={styles.actions}>
           {level.huntWords.map((word) => (
             <Pressable key={word} accessibilityRole="button" style={({ pressed }) => [styles.chip, pressed && styles.pressed]} onPress={() => {
               if (!current) return;
               if (word.length !== current.answer.length) {
-                setError(`This clue needs ${current.answer.length} letters. ${word} has ${word.length}.`);
+                setError(`Kailangan ng ${current.answer.length} titik. May ${word.length} titik ang ${word}.`);
                 return;
               }
               Keyboard.dismiss();
@@ -201,7 +203,7 @@ function CrosswordBoard({ level, round }: { level: Level; round: Round }) {
       </View>}
       {(["across", "down"] as const).map((direction) => (
         <View key={direction} style={styles.clues}>
-          <Text accessibilityRole="header" style={puzzleText.heading}>{direction === "across" ? "Across" : "Down"}</Text>
+          <Text accessibilityRole="header" style={puzzleText.heading}>{directionLabels[direction]}</Text>
           {level.clues.filter((clue) => clue.direction === direction).map((clue) => {
             const solved = round.solved.includes(clueId(clue));
             return <Pressable key={clue.number} accessibilityRole="button" accessibilityState={{ selected: current === clue, disabled: solved }} disabled={solved} onPress={() => choose(clue)} style={[styles.clue, current === clue && styles.active, solved && styles.solved]}>

@@ -16,32 +16,32 @@ export default function Results() {
   const level = getLevel(levelId);
   const round = useAppStore((state) => state.round);
   if (!level || round?.levelId !== level.id || !round.result) {
-    return <Screen><Text>Finish both puzzles to see your results.</Text><Button onPress={() => router.replace("/levels")}>Go to levels</Button></Screen>;
+    return <Screen><Text>Tapusin ang dalawang palaisipan para makita ang resulta.</Text><Button onPress={() => router.replace("/levels")}>Tingnan ang mga yugto</Button></Screen>;
   }
 
   const { score, accuracy, stars, completedAt } = round.result;
   const next = levels.find((item) => item.number === level.number + 1);
   const stats = [
-    ["Accuracy", `${Math.round(accuracy)}%`],
-    ["Correct answers", String(round.solved.length + Object.keys(round.found).length)],
-    ["Wrong attempts", String(round.wrong)],
-    ["Hints used", String(round.hints)],
-    ["Playtime", formatDuration(Math.floor(round.elapsedMs / 1000))],
-    ["Completed on", new Date(completedAt).toLocaleDateString()],
+    ["Bahagdan ng tamang sagot", `${Math.round(accuracy)}%`],
+    ["Mga tamang sagot", String(round.solved.length + Object.keys(round.found).length)],
+    ["Mga maling sagot", String(round.wrong)],
+    ["Mga ginamit na pahiwatig", String(round.hints)],
+    ["Oras ng paglalaro", formatDuration(Math.floor(round.elapsedMs / 1000))],
+    ["Petsa ng pagtatapos", new Date(completedAt).toLocaleDateString("fil-PH")],
   ];
 
   return (
-    <PuzzleScreen level={level} stage="Results">
+    <PuzzleScreen level={level} stage="Resulta">
       <View>
-        <Text accessibilityRole="header" style={puzzleText.title}>Level complete!</Text>
+        <Text accessibilityRole="header" style={puzzleText.title}>Natapos mo ang yugto!</Text>
         <Text style={puzzleText.body}>{level.title}</Text>
       </View>
       <View style={styles.scoreCard}>
-        <Animated.View entering={starReveal} accessible accessibilityLabel={`${stars} of 3 stars`} style={styles.stars}>
+        <Animated.View entering={starReveal} accessible accessibilityLabel={`${stars} sa 3 bituin`} style={styles.stars}>
           {[1, 2, 3].map((index) => <Ionicons key={index} name={index <= stars ? "star" : "star-outline"} size={index === 2 ? 48 : 37} color={puzzle.grape} />)}
         </Animated.View>
-        <Text style={styles.score}>{score} points</Text>
-        <Text style={puzzleText.body}>{next ? `Level ${next.number} unlocked` : "You finished the learning trail!"}</Text>
+        <Text style={styles.score}>{score} puntos</Text>
+        <Text style={puzzleText.body}>{next ? `Maaari nang laruin ang Yugto ${next.number}` : "Natapos mo ang lahat ng yugto!"}</Text>
       </View>
       <View style={styles.stats}>
         {stats.map(([label, value]) => (
@@ -51,10 +51,10 @@ export default function Results() {
           </View>
         ))}
       </View>
-      <PuzzleButton onPress={() => router.replace(next ? `/lesson/${next.id}` : "/levels")}>{next ? "Play next level" : "View levels"}</PuzzleButton>
-      <PuzzleButton quiet onPress={() => router.replace(`/lesson/${level.id}`)}>Replay level</PuzzleButton>
-      <PuzzleButton quiet onPress={() => router.push("/records")}>View records</PuzzleButton>
-      <PuzzleButton quiet onPress={() => router.dismissTo("/home")}>Back home</PuzzleButton>
+      <PuzzleButton onPress={() => router.replace(next ? `/lesson/${next.id}` : "/levels")}>{next ? "Laruin ang Susunod na Yugto" : "Tingnan ang mga Yugto"}</PuzzleButton>
+      <PuzzleButton quiet onPress={() => router.replace(`/lesson/${level.id}`)}>Laruin Muli ang Yugto</PuzzleButton>
+      <PuzzleButton quiet onPress={() => router.push("/records")}>Tingnan ang mga Tala</PuzzleButton>
+      <PuzzleButton quiet onPress={() => router.dismissTo("/home")}>Bumalik sa Simula</PuzzleButton>
     </PuzzleScreen>
   );
 }

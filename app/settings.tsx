@@ -1,16 +1,16 @@
 import { router } from "expo-router";
 import Constants from "expo-constants";
 import { Alert, StyleSheet, Switch, Text, View } from "react-native";
-import { Screen } from "../src/components/Screen";
-import { PuzzleButton, puzzle, puzzleText } from "../src/components/PuzzleScreen";
+import { HubLink, HubScreen } from "../src/components/HubScreen";
+import { puzzle, puzzleText } from "../src/components/PuzzleScreen";
 import { getLevel } from "../src/data/levels";
 import { Preferences } from "../src/preferences";
 import { useAppStore } from "../src/store";
 
 const controls = [
-  { key: "soundEffects", label: "Sound effects", description: "Play a quick sound for correct and incorrect answers." },
-  { key: "backgroundMusic", label: "Background music", description: "Play music while solving puzzles." },
-  { key: "haptics", label: "Haptic feedback", description: "Feel a short vibration when you check an answer." },
+  { key: "soundEffects", label: "Tunog ng sagot", description: "Magpatunog kapag may tama o maling sagot." },
+  { key: "backgroundMusic", label: "Musika habang naglalaro", description: "Magpatugtog habang sumasagot sa mga palaisipan." },
+  { key: "haptics", label: "Pagyanig", description: "Payanigin nang sandali ang aparato kapag sinusuri ang sagot." },
 ] as const satisfies readonly { key: keyof Preferences; label: string; description: string }[];
 
 export default function Settings() {
@@ -22,23 +22,27 @@ export default function Settings() {
 
   function resetPuzzle() {
     if (!active) return;
-    Alert.alert("Reset this puzzle?", `Start ${active.title} over and keep any completed scores.`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Reset puzzle", style: "destructive", onPress: () => useAppStore.getState().resetRound() },
+    Alert.alert("Uulitin ang palaisipan?", `Ulitin ang ${active.title} mula sa simula. Mananatili ang mga puntos ng mga natapos na laro.`, [
+      { text: "Kanselahin", style: "cancel" },
+      { text: "Ulitin ang Palaisipan", style: "destructive", onPress: () => useAppStore.getState().resetRound() },
     ]);
   }
 
   function resetProgress() {
     if (!player) return;
-    Alert.alert("Reset player progress?", `Remove saved games, scores, and attempt history for ${player.nickname} from this device.`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Reset progress", style: "destructive", onPress: () => useAppStore.getState().resetProgress() },
+    Alert.alert("Buburahin ang mga tala ng manlalaro?", `Burahin sa aparatong ito ang mga naitalang laro at puntos ni ${player.nickname}.`, [
+      { text: "Kanselahin", style: "cancel" },
+      { text: "Burahin ang mga Tala", style: "destructive", onPress: () => useAppStore.getState().resetProgress() },
     ]);
   }
 
-  return <Screen background={puzzle.paper}>
-    <Text accessibilityRole="header" style={puzzleText.title}>Settings</Text>
+  return <HubScreen active="settings">
+    <Text accessibilityRole="header" style={puzzleText.title}>Mga Ayos</Text>
+    {player && <View style={styles.profile}>
+      <HubLink icon="person" tint={puzzle.sunshine} label={player.nickname} detail="Magpalit ng manlalaro" onPress={() => router.push("/login")} />
+    </View>}
     <View style={styles.panel}>
+      <Text accessibilityRole="header" style={puzzleText.heading}>Tunog at Pagyanig</Text>
       {controls.map(({ key, label, description }) => (
         <View style={styles.row} key={key}>
           <View style={styles.copy}><Text style={puzzleText.label}>{label}</Text><Text style={puzzleText.body}>{description}</Text></View>
@@ -46,21 +50,24 @@ export default function Settings() {
         </View>
       ))}
     </View>
-    <PuzzleButton quiet onPress={() => router.push("/how-to-play")}>Replay how to play</PuzzleButton>
-    <PuzzleButton quiet onPress={() => router.push("/login")}>Switch player</PuzzleButton>
-    {active && <PuzzleButton quiet onPress={resetPuzzle}>Reset current puzzle</PuzzleButton>}
-    {player && <PuzzleButton quiet onPress={resetProgress}>Reset player progress</PuzzleButton>}
-    <View style={styles.panel}>
-      <Text style={puzzleText.heading}>About Sali Puzzle</Text>
-      <Text style={puzzleText.body}>Play lesson-based word puzzles and view your progress offline.</Text>
-      <Text style={puzzleText.label}>Version {Constants.expoConfig?.version ?? "1.0.0"}</Text>
+    <View>
+      <Text accessibilityRole="header" style={puzzleText.heading}>Mga Pagpipilian</Text>
+      <HubLink icon="help-buoy-outline" tint={puzzle.mint} label="Paano Maglaro" onPress={() => router.push("/how-to-play")} />
+      {!player && <HubLink icon="people-outline" label="Pumili ng Manlalaro" onPress={() => router.push("/login")} />}
+      {active && <HubLink icon="refresh-outline" tint={puzzle.blush} label="Ulitin ang Kasalukuyang Palaisipan" onPress={resetPuzzle} />}
+      {player && <HubLink icon="trash-outline" tint={puzzle.blush} label="Burahin ang mga Tala ng Manlalaro" onPress={resetProgress} />}
     </View>
-    <PuzzleButton onPress={() => router.dismissTo("/home")}>Back home</PuzzleButton>
-  </Screen>;
+    <View style={styles.panel}>
+      <Text style={puzzleText.heading}>Tungkol sa Sali Puzzle</Text>
+      <Text style={puzzleText.body}>Maglaro ng mga palaisipang hango sa aralin at tingnan ang mga natapos mo kahit walang internet.</Text>
+      <Text style={puzzleText.label}>Bersiyon {Constants.expoConfig?.version ?? "1.0.0"}</Text>
+    </View>
+  </HubScreen>;
 }
 
 const styles = StyleSheet.create({
-  panel: { backgroundColor: puzzle.white, borderRadius: 17, padding: 14, gap: 12 },
+  profile: { backgroundColor: puzzle.lilac, borderRadius: 17, paddingHorizontal: 11 },
+  panel: { backgroundColor: puzzle.white, borderRadius: 17, padding: 16, gap: 9 },
   row: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
   copy: { flex: 1, gap: 2 },
 });

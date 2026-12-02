@@ -1,20 +1,20 @@
 import { Redirect, router, useFocusEffect } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { ComponentProps, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Screen } from "../src/components/Screen";
+import { HubLink, HubScreen } from "../src/components/HubScreen";
+import { LetterTiles } from "../src/components/LetterTiles";
 import { PuzzleButton, puzzle, puzzleText } from "../src/components/PuzzleScreen";
-import { getLevel, isLevelUnlocked, levels } from "../src/data/levels";
+import { difficultyLabels, getLevel, isLevelUnlocked, levels } from "../src/data/levels";
 import { loadEarnedPoints } from "../src/database";
 import { useAppStore } from "../src/store";
 import { fonts } from "../src/theme";
 
-const shortcuts = [
-  { label: "How to play", icon: "help-buoy-outline", route: "/how-to-play", color: puzzle.lilac },
-  { label: "View records", icon: "bar-chart-outline", route: "/records", color: puzzle.sunshine },
-  { label: "Settings", icon: "options-outline", route: "/settings", color: puzzle.mint },
-  { label: "Switch player", icon: "people-outline", route: "/login", color: puzzle.blush },
-] as const satisfies readonly { label: string; icon: ComponentProps<typeof Ionicons>["name"]; route: string; color: string }[];
+const stages = [
+  { label: "Aralin", icon: "book" },
+  { label: "Hanap-Salita", icon: "search" },
+  { label: "Pahalang-Pababa", icon: "grid" },
+] as const;
 
 export default function Home() {
   const player = useAppStore((state) => state.player);
@@ -22,107 +22,113 @@ export default function Home() {
   const round = useAppStore((state) => state.round);
   const ready = useAppStore((state) => state.ready);
   const [total, setTotal] = useState<{ playerId: string; points: number }>();
+  const [profileFocused, setProfileFocused] = useState(false);
+
   useFocusEffect(useCallback(() => {
-    if (player) setTotal({
-      playerId: player.id,
-      points: loadEarnedPoints(player.id),
-    });
+    if (player) setTotal({ playerId: player.id, points: loadEarnedPoints(player.id) });
   }, [player]));
-  if (!ready) return <Screen background={puzzle.paper}><Text style={puzzleText.body}>Loading your progress…</Text></Screen>;
+
+  if (!ready) return <HubScreen active="home"><Text style={puzzleText.body}>Kinukuha ang tala ng paglalaro?</Text></HubScreen>;
   if (!player) return <Redirect href="/login" />;
 
   const completed = levels.filter((level) => progress[level.id]?.status === "COMPLETED");
   const next = levels.find((level) => isLevelUnlocked(level, progress) && progress[level.id]?.status !== "COMPLETED");
   const ongoing = round && !round.result ? getLevel(round.levelId) : undefined;
+  const crosswordReady = !!round && !!ongoing && ongoing.huntWords.every((word) => round.found[word]);
   const points = total?.playerId === player.id ? total.points : 0;
   const featured = ongoing ?? next;
+  const tileWord = featured?.huntWords.find((word) => word.length <= 4) ?? "SALI";
+  const currentStage = ongoing ? (crosswordReady ? 2 : 1) : 0;
 
-  function continuePlaying() {
-    if (!round || !ongoing) return;
-    const crosswordReady = ongoing.huntWords.every((word) => round.found[word]);
-    router.push(crosswordReady ? `/crossword/${ongoing.id}` : `/word-hunt/${ongoing.id}`);
+  function play() {
+    if (ongoing) router.push(crosswordReady ? `/crossword/${ongoing.id}` : `/word-hunt/${ongoing.id}`);
+    else if (next) router.push(`/lesson/${next.id}`);
+    else router.navigate("/levels?browse=trail");
   }
 
   return (
-    <Screen background={puzzle.paper}>
+    <HubScreen active="home">
       <View style={styles.header}>
         <View style={styles.greeting}>
           <Text style={styles.brand}>Sali Puzzle</Text>
-          <Text accessibilityRole="header" style={puzzleText.title}>Hi, {player.nickname}!</Text>
+          <Text accessibilityRole="header" style={puzzleText.title}>Kumusta, {player.nickname}!</Text>
         </View>
-        <View style={styles.avatar}><Text style={styles.avatarLetter}>{[...player.nickname][0]?.toUpperCase()}</Text></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Magpalit ng manlalaro" onPress={() => router.push("/login")}
+          onFocus={() => setProfileFocused(true)} onBlur={() => setProfileFocused(false)}
+          style={({ pressed }) => [styles.avatar, profileFocused && styles.avatarFocused, pressed && styles.pressed]}>
+          <Text style={styles.avatarLetter}>{[...player.nickname][0]?.toUpperCase()}</Text>
+        </Pressable>
       </View>
 
       <View style={styles.hero}>
-        <View style={styles.heroHeading}>
-          <Text style={styles.level}>{featured ? `Level ${featured.number}` : "Learning trail"}</Text>
-          <View accessible accessibilityLabel="Available offline" style={styles.offline}>
-            <Ionicons name="cloud-offline-outline" size={15} color={puzzle.ink} />
-            <Text style={puzzleText.label}>Offline</Text>
-          </View>
+        <View style={styles.heroTop}>
+          <Text style={styles.heroLabel}>{featured ? `Yugto ${featured.number} / ${difficultyLabels[featured.difficulty]}` : "Tapos na ang lahat ng yugto"}</Text>
+          <Ionicons name={featured ? "extension-puzzle" : "trophy"} size={21} color={puzzle.sunshine} />
         </View>
-        <Text style={styles.lesson}>{featured?.title ?? "All levels complete!"}</Text>
-        <Text style={puzzleText.body}>{ongoing ? "Pick up where you left off." : "Read the lesson, hunt its words, and solve the clues."}</Text>
-        <PuzzleButton onPress={ongoing ? continuePlaying : () => next ? router.push(`/lesson/${next.id}`) : router.push("/levels")}>
-          {ongoing ? "Continue playing" : next ? "Play now" : "Replay a level"}
+        <Text accessibilityRole="header" style={styles.lesson}>{featured?.title ?? "Nalutas mo ang lahat ng palaisipan!"}</Text>
+        <LetterTiles word={tileWord} />
+        <PuzzleButton sunshine onPress={play}>
+          {ongoing ? (crosswordReady ? "Ituloy ang Pahalang-Pababa" : "Ituloy ang Hanap-Salita") : next ? "Simulan ang Aralin" : "Laruin Muli ang Isang Yugto"}
         </PuzzleButton>
-        {ongoing && next && next.id !== ongoing.id && <PuzzleButton quiet onPress={() => router.push(`/lesson/${next.id}`)}>Play next level</PuzzleButton>}
       </View>
 
-      <View style={styles.trail}>
-        <View style={styles.heroHeading}>
-          <Text style={puzzleText.label}>{completed.length} of {levels.length} levels complete</Text>
-          <Text style={puzzleText.label}>{points} points earned</Text>
+      {featured && <View accessible style={styles.stages} accessibilityLabel={`Kasalukuyang bahagi ng laro, ${stages[currentStage].label}`}>
+        {stages.map(({ label, icon }, index) => (
+          <View key={label} style={styles.stage}>
+            <View style={[styles.stageIcon, index === currentStage && styles.stageActive, index < currentStage && styles.stageDone]}>
+              <Ionicons name={index < currentStage ? "checkmark" : icon} size={17} color={index === currentStage ? puzzle.white : puzzle.grape} />
+            </View>
+            <Text style={[styles.stageLabel, index === currentStage && styles.stageLabelActive]}>{label}</Text>
+          </View>
+        ))}
+      </View>}
+
+      <View style={styles.progress}>
+        <View style={styles.progressHeading}>
+          <Text accessibilityRole="header" style={puzzleText.heading}>Mga Natapos Mo</Text>
+          <View style={styles.points}>
+            <Ionicons name="star" size={17} color={puzzle.grape} />
+            <Text style={puzzleText.label}>{points} puntos</Text>
+          </View>
         </View>
-        <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel="Completed levels" accessibilityValue={{ min: 0, max: levels.length, now: completed.length }}>
+        <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel="Mga natapos na yugto" accessibilityValue={{ min: 0, max: levels.length, now: completed.length }}>
           {levels.map((level) => <View key={level.id} style={[styles.segment, progress[level.id]?.status === "COMPLETED" && styles.filled]} />)}
         </View>
+        <Text style={puzzleText.body}>{completed.length} sa {levels.length} yugto ang natapos</Text>
       </View>
-      <View style={styles.routes}>
-        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.route, pressed && styles.pressed]} onPress={() => router.push("/levels")}>
-          <Ionicons name="map-outline" size={18} color={puzzle.grape} />
-          <Text style={styles.routeText}>Explore levels</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.route, pressed && styles.pressed]} onPress={() => router.push("/levels?browse=lessons")}>
-          <Ionicons name="book-outline" size={18} color={puzzle.grape} />
-          <Text style={styles.routeText}>Lessons</Text>
-        </Pressable>
+
+      <View>
+        {ongoing && next && next.id !== ongoing.id && <HubLink icon="play-outline" label="Laruin ang Susunod na Yugto" onPress={() => router.push(`/lesson/${next.id}`)} />}
+        <HubLink icon="book-outline" label="Tingnan ang mga Aralin" onPress={() => router.push("/levels?browse=lessons")} />
+        <HubLink icon="help-buoy-outline" label="Paano Maglaro" tint={puzzle.mint} onPress={() => router.push("/how-to-play")} />
       </View>
-      {[shortcuts.slice(0, 2), shortcuts.slice(2)].map((row) => (
-        <View key={row[0].label} style={styles.shortcuts}>
-          {row.map((item) => (
-            <Pressable key={item.label} accessibilityRole="button" onPress={() => router.push(item.route)} style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}>
-              <View style={[styles.icon, { backgroundColor: item.color }]}><Ionicons name={item.icon} size={21} color={puzzle.ink} /></View>
-              <Text style={styles.shortcutLabel}>{item.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ))}
-    </Screen>
+    </HubScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  greeting: { flex: 1 },
-  brand: { color: puzzle.grape, fontFamily: fonts.button, fontSize: 17, marginBottom: 4 },
-  avatar: { borderRadius: 17, backgroundColor: puzzle.lilac, width: 52, height: 52, alignItems: "center", justifyContent: "center" },
-  avatarLetter: { color: puzzle.grape, fontSize: 22, fontWeight: "900" },
-  hero: { borderRadius: 25, backgroundColor: puzzle.sunshine, padding: 17, gap: 10, borderBottomWidth: 5, borderBottomColor: "#DF961E" },
-  heroHeading: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6, alignItems: "center" },
-  level: { color: puzzle.ink, fontWeight: "900" },
-  offline: { flexDirection: "row", gap: 5, alignItems: "center", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: puzzle.paper },
-  lesson: { color: puzzle.ink, fontFamily: fonts.heading, fontSize: 27, letterSpacing: -0.6 },
-  trail: { gap: 9, paddingHorizontal: 2 },
-  track: { flexDirection: "row", gap: 3 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  greeting: { flex: 1, gap: 2 },
+  brand: { color: puzzle.grape, fontFamily: fonts.button, fontSize: 15 },
+  avatar: { borderRadius: 16, backgroundColor: puzzle.lilac, borderColor: puzzle.lilac, borderWidth: 2, width: 50, height: 50, alignItems: "center", justifyContent: "center" },
+  avatarFocused: { borderColor: puzzle.grape },
+  avatarLetter: { color: puzzle.grape, fontSize: 21, fontFamily: fonts.heading },
+  pressed: { opacity: 0.72 },
+  hero: { borderRadius: 25, backgroundColor: puzzle.grape, padding: 18, gap: 8, borderBottomWidth: 5, borderBottomColor: puzzle.ink },
+  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  heroLabel: { color: puzzle.lilac, fontFamily: fonts.button, fontSize: 13, flexShrink: 1 },
+  lesson: { color: puzzle.white, fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8 },
+  stages: { flexDirection: "row", paddingVertical: 2 },
+  stage: { flex: 1, alignItems: "center", gap: 5, paddingHorizontal: 2 },
+  stageIcon: { width: 35, height: 34, borderRadius: 11, backgroundColor: puzzle.lilac, alignItems: "center", justifyContent: "center" },
+  stageActive: { backgroundColor: puzzle.grape },
+  stageDone: { backgroundColor: puzzle.mint },
+  stageLabel: { color: puzzle.ink, fontSize: 13, fontFamily: fonts.body, textAlign: "center" },
+  stageLabelActive: { fontFamily: fonts.button, color: puzzle.grape },
+  progress: { gap: 8, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: puzzle.lilac },
+  progressHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
+  points: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: puzzle.sunshine, borderRadius: 9 },
+  track: { flexDirection: "row", gap: 4 },
   segment: { flex: 1, height: 7, borderRadius: 4, backgroundColor: puzzle.lilac },
   filled: { backgroundColor: puzzle.grape },
-  routes: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  route: { flexGrow: 1, flexBasis: 112, minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, padding: 8, backgroundColor: puzzle.lilac, borderRadius: 12 },
-  routeText: { color: puzzle.grape, fontFamily: fonts.button, flexShrink: 1 },
-  shortcuts: { flexDirection: "row", gap: 9 },
-  shortcut: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 7, minHeight: 61, padding: 8, borderRadius: 13, backgroundColor: puzzle.white, borderWidth: 1, borderColor: puzzle.lilac },
-  icon: { width: 33, height: 33, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  shortcutLabel: { color: puzzle.ink, fontFamily: fonts.button, flexShrink: 1, fontSize: 14 },
-  pressed: { opacity: 0.7 },
 });

@@ -13,6 +13,8 @@ npm test -- --runInBand
 npx expo export --platform android
 ```
 
+For a phone, run `npm run start` and scan the new Expo Go QR code with the phone and computer on the same Wi-Fi. For an emulator with Expo Go already installed, run `npm run android`. These commands serve Metro locally and avoid the Expo tunnel, whose HTTPS connection can fail with `ECONNRESET`. To use a tunnel across different networks, start it explicitly with `npx expo start --tunnel`.
+
 Use **View records** in the app to export a player's attempt history as a CSV through Android’s share sheet. Each valid straight-line Word Hunt submission and each fully filled crossword submission counts toward accuracy. Hints, incomplete entries, and duplicate discoveries leave accuracy unchanged.
 
 For an installable APK, run `npx eas-cli build --platform android --profile preview`. Use `--profile production` for a Play Store app bundle. To build on a configured Android workstation, run `npx expo run:android --variant release` with the Android SDK required by Expo SDK 58. Test offline behavior using a standalone Android build in airplane mode. [Build APKs for Android emulators and devices](https://docs.expo.dev/build-reference/apk/)

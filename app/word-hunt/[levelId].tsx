@@ -23,15 +23,15 @@ export default function WordHunt() {
   const level = getLevel(levelId);
   const round = useAppStore((state) => state.round);
   if (!level || round?.levelId !== level.id) {
-    return <Screen><Text>Open a lesson to start its word hunt.</Text><Button onPress={() => router.replace("/levels")}>Go to levels</Button></Screen>;
+    return <Screen><Text>Magbukas ng aralin para masimulan ang Hanap-Salita.</Text><Button onPress={() => router.replace("/levels")}>Tingnan ang mga yugto</Button></Screen>;
   }
-  if (round.paused) return <PuzzleScreen level={level} stage="Word hunt"><PausedRound /></PuzzleScreen>;
+  if (round.paused) return <PuzzleScreen level={level} stage="Hanap-Salita"><PausedRound /></PuzzleScreen>;
   return <HuntBoard key={round.id} level={level} round={round} />;
 }
 
 function HuntBoard({ level, round }: { level: Level; round: Round }) {
   const diagonals = level.difficulty !== "Easy";
-  const instructions = `Swipe ${diagonals ? "in a straight line" : "across or down"}, or tap the first and last letters.`;
+  const instructions = `Ihagod ang daliri nang ${diagonals ? "pahalang, pababa o pahilis" : "pahalang o pababa"}. Maaari ring pindutin ang una at huling titik.`;
   const [boardWidth, setBoardWidth] = useState(0);
   const [start, setStart] = useState<Cell | null>(null);
   const [drag, setDrag] = useState<Path | null>(null);
@@ -76,17 +76,17 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
       const word = selectionToWord(level.grid, first, last)!.word;
       const target = level.huntWords.includes(word) ? word : [...word].reverse().join("");
       setHint(null);
-      setFeedback({ message: `You found ${target}! +${pointsPerAnswer} points`, tone: "correct" });
+      setFeedback({ message: `Nahanap mo ang ${target}! +${pointsPerAnswer} puntos`, tone: "correct" });
       playFeedback(true);
     } else if (outcome === "duplicate") {
-      setFeedback({ message: "You already found that word. Try another from the list.", tone: "info" });
+      setFeedback({ message: "Nahanap mo na ang salitang iyan. Pumili ng iba sa listahan.", tone: "info" });
     } else if (outcome === "wrong") {
       playFeedback(false);
       setWrongPath({ start: first, end: last });
       wrongTimer.current = setTimeout(() => setWrongPath(null), 650);
-      setFeedback({ message: "Try again. Look for a word from the list.", tone: "wrong" });
+      setFeedback({ message: "Subukan muli. Maghanap ng salita mula sa listahan.", tone: "wrong" });
     } else {
-      setFeedback({ message: diagonals ? "Choose a straight line across, down, or diagonally." : "Choose a straight line across or down.", tone: "wrong" });
+      setFeedback({ message: diagonals ? "Pumili ng tuwid na linya na pahalang, pababa o pahilis." : "Pumili ng tuwid na linyang pahalang o pababa.", tone: "wrong" });
     }
   };
 
@@ -144,16 +144,16 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
     selectStart(null);
     clearWrong();
     setHint(cell);
-    setFeedback({ message: `Find ${word} starting at the outlined letter.`, tone: "info" });
+    setFeedback({ message: `Hanapin ang ${word} mula sa titik na may balangkas.`, tone: "info" });
   }
 
   return (
-    <PuzzleScreen level={level} stage="Word hunt" scrollGesture={scrollGesture}>
+    <PuzzleScreen level={level} stage="Hanap-Salita" scrollGesture={scrollGesture}>
       <View>
-        <Text accessibilityRole="header" style={puzzleText.title}>Word hunt</Text>
+        <Text accessibilityRole="header" style={puzzleText.title}>Hanap-Salita</Text>
         <Text style={puzzleText.body}>{level.title}</Text>
       </View>
-      <PuzzleProgress count={found} total={level.huntWords.length} label="words found" points={found * pointsPerAnswer} />
+      <PuzzleProgress count={found} total={level.huntWords.length} label="mga salitang nahanap" points={found * pointsPerAnswer} />
       <RoundControls round={round} />
       <View style={styles.board}>
         <GestureDetector gesture={gesture} touchAction="none">
@@ -176,7 +176,7 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
                       key={columnIndex}
                       disabled={done}
                       accessibilityRole="button"
-                      accessibilityLabel={`${letter}, row ${rowIndex + 1}, column ${columnIndex + 1}${completed ? ", found" : ""}${hinted ? ", hint" : ""}`}
+                      accessibilityLabel={`${letter}, hilirang ${rowIndex + 1}, kolum ${columnIndex + 1}${completed ? ", nahanap na" : ""}${hinted ? ", pahiwatig" : ""}`}
                       accessibilityState={{ selected, disabled: done }}
                       onPress={() => tap(cell)}
                       style={({ pressed }) => [styles.cell, (pressed || selected) && styles.pressedCell, hinted && styles.hinted]}
@@ -192,28 +192,28 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
       </View>
       <View style={[styles.feedback, !active && feedback.tone === "correct" && styles.correct, !active && feedback.tone === "wrong" && styles.wrong]}>
         <Text accessibilityLiveRegion={drag ? "none" : "polite"} style={puzzleText.body}>
-          {activeWord ? `Selected: ${activeWord}${start ? ". Tap the last letter." : ""}` : feedback.message}
+          {activeWord ? `Napili ang ${activeWord}.${start ? " Pindutin ang huling titik." : ""}` : feedback.message}
         </Text>
       </View>
       <View style={styles.bank}>
         <View style={styles.bankHeader}>
-          <Text style={puzzleText.heading}>Words to find</Text>
+          <Text style={puzzleText.heading}>Mga Salitang Hahanapin</Text>
           {!done && (
             <Pressable accessibilityRole="button" onPress={revealHint} style={({ pressed }) => [styles.hintButton, pressed && { opacity: 0.65 }]}>
-              <Ionicons name="bulb-outline" size={17} color={puzzle.grape} /><Text style={puzzleText.label}>Hint</Text>
+              <Ionicons name="bulb-outline" size={17} color={puzzle.grape} /><Text style={puzzleText.label}>Pahiwatig</Text>
             </Pressable>
           )}
         </View>
         <View style={styles.chips}>
           {level.huntWords.map((word) => (
-            <View key={word} style={[styles.chip, round.found[word] && styles.correct]} accessible accessibilityLabel={`${word}, ${round.found[word] ? "found" : "to find"}`}>
+            <View key={word} style={[styles.chip, round.found[word] && styles.correct]} accessible accessibilityLabel={`${word}, ${round.found[word] ? "nahanap na" : "hahanapin"}`}>
               {round.found[word] && <Ionicons name="checkmark-circle" size={17} color={puzzle.success} />}
               <Text style={puzzleText.label}>{word}</Text>
             </View>
           ))}
         </View>
       </View>
-      {done && <PuzzleButton onPress={() => router.push(`/crossword/${level.id}`)}>Solve crossword</PuzzleButton>}
+      {done && <PuzzleButton onPress={() => router.push(`/crossword/${level.id}`)}>Sagutan ang Pahalang-Pababa</PuzzleButton>}
     </PuzzleScreen>
   );
 }

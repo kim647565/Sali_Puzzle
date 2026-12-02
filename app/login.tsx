@@ -2,6 +2,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { LetterTiles } from "../src/components/LetterTiles";
 import { PuzzleButton, puzzle, puzzleText } from "../src/components/PuzzleScreen";
 import { Screen } from "../src/components/Screen";
 import { useAppStore } from "../src/store";
@@ -19,21 +20,26 @@ export default function Login() {
   function enter() {
     if (!ready) return;
     if (!nickname.trim()) {
-      setError("Enter your nickname to start.");
+      setError("Ilagay ang palayaw mo para makapagsimula.");
       return;
     }
     if (!createPlayer(nickname)) {
-      setError("That nickname is already in use. Choose another or pick an existing player.");
+      setError("May gumagamit na ng palayaw na iyan. Gumamit ng iba o pumili sa mga nakatalang manlalaro.");
       return;
     }
     router.dismissTo("/home");
   }
 
   return <Screen background={puzzle.paper}>
-    <Text accessibilityRole="header" style={puzzleText.title}>{active ? "Switch player" : "Who’s solving today?"}</Text>
-    <Text style={puzzleText.body}>Each player’s scores and progress stay on this device.</Text>
+    {!active && <View style={styles.welcome}>
+      <LetterTiles word="SALI" />
+      <Text style={[puzzleText.title, styles.welcomeText]}>Sali Puzzle</Text>
+      <Text style={[puzzleText.body, styles.welcomeText]}>Magbasa ng aralin, maghanap ng mga nakatagong salita at sumagot sa Pahalang-Pababa.</Text>
+    </View>}
+    <Text accessibilityRole="header" style={puzzleText.title}>{active ? "Magpalit ng manlalaro" : "Sino ang maglalaro?"}</Text>
+    <Text style={puzzleText.body}>Naka-save rito ang mga puntos at natapos na yugto ng bawat manlalaro.</Text>
     {players.length > 0 && <View style={styles.list}>
-      <Text style={puzzleText.heading}>Choose a player</Text>
+      <Text style={puzzleText.heading}>Pumili ng Manlalaro</Text>
       {players.map((player) => (
         <Pressable key={player.id} accessibilityRole="button" accessibilityState={{ selected: player.id === active?.id }} style={({ pressed }) => [styles.player, pressed && styles.pressed]} onPress={() => {
           setPlayer(player);
@@ -46,13 +52,13 @@ export default function Login() {
       ))}
     </View>}
     <View style={styles.panel}>
-      <Text style={puzzleText.heading}>New player</Text>
+      <Text style={puzzleText.heading}>Bagong Manlalaro</Text>
       <TextInput
-        accessibilityLabel="Nickname"
+        accessibilityLabel="Palayaw"
         value={nickname}
         onChangeText={(value) => { setNickname(value); setError(""); }}
         onSubmitEditing={enter}
-        placeholder="Enter a nickname"
+        placeholder="Ilagay ang palayaw"
         placeholderTextColor={puzzle.grape}
         maxLength={24}
         returnKeyType="done"
@@ -60,13 +66,15 @@ export default function Login() {
         style={[styles.input, !!error && styles.invalid]}
       />
       {error !== "" && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
-      <PuzzleButton onPress={enter}>Create player</PuzzleButton>
+      <PuzzleButton onPress={enter}>Idagdag ang Manlalaro</PuzzleButton>
     </View>
-    {active && <PuzzleButton quiet onPress={() => router.dismissTo("/home")}>Back home</PuzzleButton>}
+    {active && <PuzzleButton quiet onPress={() => router.dismissTo("/home")}>Bumalik sa Simula</PuzzleButton>}
   </Screen>;
 }
 
 const styles = StyleSheet.create({
+  welcome: { backgroundColor: puzzle.grape, borderRadius: 25, borderBottomWidth: 5, borderBottomColor: puzzle.ink, padding: 20, gap: 4, alignItems: "center" },
+  welcomeText: { color: puzzle.white, textAlign: "center" },
   list: { gap: 7 },
   player: { minHeight: 54, flexDirection: "row", alignItems: "center", padding: 7, gap: 8, borderColor: puzzle.lilac, borderWidth: 1, borderRadius: 11, backgroundColor: puzzle.white },
   name: { flex: 1 },
