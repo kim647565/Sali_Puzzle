@@ -1,6 +1,6 @@
 import { Alert, Linking, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { LessonBlock } from "../data/lessonDocument";
-import { fonts } from "../theme";
+import { fonts, surface } from "../theme";
 import { puzzle, puzzleText } from "./PuzzleScreen";
 
 type LessonRuns = Extract<LessonBlock, { runs: unknown }>["runs"];
@@ -71,7 +71,7 @@ export function LessonContent({ blocks }: { blocks: LessonBlock[] }) {
 }
 
 const styles = StyleSheet.create({
-  content: { backgroundColor: puzzle.white, borderRadius: 14, borderWidth: 1, borderColor: puzzle.lilac, padding: 15, gap: 12 },
+  content: { ...surface, padding: 17, gap: 13 },
   heading: { color: puzzle.grape, marginTop: 2 },
   paragraph: { lineHeight: 26 },
   bold: { fontFamily: fonts.button },

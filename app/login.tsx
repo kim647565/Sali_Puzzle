@@ -3,85 +3,137 @@ import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { LetterTiles } from "../src/components/LetterTiles";
+import { PinInput } from "../src/components/PinInput";
 import { PuzzleButton, puzzle, puzzleText } from "../src/components/PuzzleScreen";
 import { Screen } from "../src/components/Screen";
+import { validPin } from "../src/profilePins";
 import { useAppStore } from "../src/store";
-import { fonts } from "../src/theme";
+import { colors, surface } from "../src/theme";
 
 export default function Login() {
+  const [role, setRole] = useState<"student" | "teacher">("student");
+  const [student, setStudent] = useState("");
+  const [studentNeedsPin, setStudentNeedsPin] = useState(false);
   const [nickname, setNickname] = useState("");
+  const [pin, setPin] = useState("");
+  const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState("");
   const players = useAppStore((state) => state.players);
   const active = useAppStore((state) => state.player);
+  const teacher = useAppStore((state) => state.teacher);
+  const teacherConfigured = useAppStore((state) => state.teacherConfigured);
   const ready = useAppStore((state) => state.ready);
-  const createPlayer = useAppStore((state) => state.createPlayer);
-  const setPlayer = useAppStore((state) => state.setPlayer);
+  const existing = players.find(({ id }) => id === student);
+  const creatingPin = role === "teacher" ? !teacherConfigured : !existing || studentNeedsPin;
+  const requiresTeacher = role === "student" && !!existing && studentNeedsPin && teacherConfigured;
+
+  function clearPin() {
+    setPin("");
+    setConfirmation("");
+    setError("");
+  }
+
+  function chooseStudent(id: string) {
+    clearPin();
+    try {
+      setStudentNeedsPin(!!id && !useAppStore.getState().studentHasPin(id));
+      setStudent(id);
+    } catch {
+      setError("Hindi mabasa ang PIN sa aparatong ito. Subukan muli.");
+    }
+  }
 
   function enter() {
-    if (!ready) return;
-    if (!nickname.trim()) {
+    if (!ready || requiresTeacher) return;
+    if (role === "student" && !existing && !nickname.trim()) {
       setError("Ilagay ang palayaw mo para makapagsimula.");
       return;
     }
-    if (!createPlayer(nickname)) {
-      setError("May gumagamit na ng palayaw na iyan. Gumamit ng iba o pumili sa mga nakatalang manlalaro.");
+    if (!validPin(pin)) {
+      setError("Gumamit ng anim na numero para sa PIN.");
       return;
     }
-    router.dismissTo("/home");
+    if (creatingPin && confirmation !== pin) {
+      setError("Magkaiba ang dalawang PIN. Ilagay muli ang kumpirmasyon.");
+      return;
+    }
+    const store = useAppStore.getState();
+    try {
+      if (role === "teacher") {
+        if (!store.enterTeacher(pin, !teacherConfigured)) {
+          setError("Hindi nabuksan ang account ng guro. Suriin ang PIN.");
+          return;
+        }
+        router.dismissTo("/teacher");
+      } else {
+        const signedIn = existing ? store.setPlayer(existing.id, pin) : store.createPlayer(nickname, pin);
+        if (!signedIn) {
+          setError(existing ? "Mali ang PIN ng mag-aaral." : "May gumagamit na ng palayaw na ito. Pumili ng ibang palayaw.");
+          return;
+        }
+        router.dismissTo("/home");
+      }
+    } catch {
+      setError("Hindi nabuksan o na-save ang profile. Subukan muli.");
+    }
   }
 
   return <Screen background={puzzle.paper}>
-    {!active && <View style={styles.welcome}>
+    <View style={styles.welcome}>
       <LetterTiles word="SALI" />
-      <Text style={[puzzleText.title, styles.welcomeText]}>Sali Puzzle</Text>
-      <Text style={[puzzleText.body, styles.welcomeText]}>Magbasa ng aralin, maghanap ng mga nakatagong salita at sumagot sa palaisipang krosword.</Text>
-    </View>}
-    <Text accessibilityRole="header" style={puzzleText.title}>{active ? "Magpalit ng manlalaro" : "Sino ang maglalaro?"}</Text>
-    <Text style={puzzleText.body}>Naka-save rito ang mga puntos at natapos na antas ng bawat manlalaro.</Text>
-    {players.length > 0 && <View style={styles.list}>
-      <Text style={puzzleText.heading}>Pumili ng Manlalaro</Text>
-      {players.map((player) => (
-        <Pressable key={player.id} accessibilityRole="button" accessibilityState={{ selected: player.id === active?.id }} style={({ pressed }) => [styles.player, pressed && styles.pressed]} onPress={() => {
-          setPlayer(player);
-          router.dismissTo("/home");
-        }}>
-          <View style={styles.avatar}><Text style={puzzleText.label}>{[...player.nickname][0]?.toUpperCase()}</Text></View>
-          <Text style={[puzzleText.label, styles.name]}>{player.nickname}</Text>
-          <Ionicons name={player.id === active?.id ? "checkmark-circle" : "chevron-forward"} size={21} color={puzzle.grape} />
-        </Pressable>
-      ))}
+      <Text accessibilityRole="header" style={[puzzleText.title, styles.welcomeText]}>Sali Puzzle</Text>
+    </View>
+    <View style={styles.roles}>
+      {(["student", "teacher"] as const).map((item) => <View key={item} style={styles.role}>
+        <PuzzleButton quiet={item !== role} onPress={() => { setRole(item); clearPin(); }}>
+          {item === "student" ? "Mag-aaral" : "Guro"}
+        </PuzzleButton>
+      </View>)}
+    </View>
+    {role === "student" && players.length > 0 && <View style={styles.list}>
+      <Text accessibilityRole="header" style={puzzleText.heading}>Pumili ng Mag-aaral</Text>
+      {players.map((player) => <Pressable key={player.id} accessibilityRole="button"
+        accessibilityState={{ selected: player.id === student }} onPress={() => chooseStudent(player.id)}
+        style={[styles.player, player.id === student && styles.selected]}>
+        <Text style={[puzzleText.label, styles.name]}>{player.nickname}</Text>
+        <Ionicons name={player.id === student ? "checkmark-circle" : "chevron-forward"} size={20} color={puzzle.grape} />
+      </Pressable>)}
+      {existing && <PuzzleButton quiet onPress={() => chooseStudent("")}>Gumawa ng Bagong Profile</PuzzleButton>}
     </View>}
     <View style={styles.panel}>
-      <Text style={puzzleText.heading}>Bagong Manlalaro</Text>
-      <TextInput
-        accessibilityLabel="Palayaw"
-        value={nickname}
-        onChangeText={(value) => { setNickname(value); setError(""); }}
-        onSubmitEditing={enter}
-        placeholder="Ilagay ang palayaw"
-        placeholderTextColor={puzzle.grape}
-        maxLength={24}
-        returnKeyType="done"
-        autoCapitalize="words"
-        style={[styles.input, !!error && styles.invalid]}
-      />
+      <Text accessibilityRole="header" style={puzzleText.heading}>
+        {role === "teacher" ? teacherConfigured ? "Pagpasok ng Guro" : "Gumawa ng Account ng Guro" : existing?.nickname ?? "Bagong Mag-aaral"}
+      </Text>
+      {role === "teacher" && !teacherConfigured &&
+        <Text style={puzzleText.body}>Ang guro ang magtatakda ng PIN ng account para makita ang mga tala ng klase sa aparatong ito.</Text>}
+      {role === "student" && !existing && <TextInput accessibilityLabel="Palayaw" placeholder="Ilagay ang palayaw"
+        style={styles.input} value={nickname} maxLength={24} autoCapitalize="words"
+        onChangeText={(value) => { setNickname(value); setError(""); }} />}
+      {requiresTeacher
+        ? <Text style={puzzleText.body}>Hilingin sa guro na magtakda ng PIN para sa dati mong account.</Text>
+        : <>
+          <PinInput label={creatingPin ? "Bagong 6-digit PIN" : "6-digit PIN"} value={pin}
+            onChange={(value) => { setPin(value); setError(""); }} onSubmit={creatingPin ? undefined : enter} />
+          {creatingPin && <PinInput label="Kumpirmahin ang PIN" value={confirmation}
+            onChange={(value) => { setConfirmation(value); setError(""); }} onSubmit={enter} />}
+          <PuzzleButton onPress={enter} disabled={!ready}>{creatingPin ? "I-save ang Account" : "Pumasok"}</PuzzleButton>
+        </>}
       {error !== "" && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
-      <PuzzleButton onPress={enter}>Idagdag ang Manlalaro</PuzzleButton>
     </View>
-    {active && <PuzzleButton quiet onPress={() => router.dismissTo("/home")}>Bumalik sa Simula</PuzzleButton>}
+    {(active || teacher) && <PuzzleButton quiet onPress={() => router.dismissTo(teacher ? "/teacher" : "/home")}>Bumalik</PuzzleButton>}
   </Screen>;
 }
 
 const styles = StyleSheet.create({
-  welcome: { backgroundColor: puzzle.ink, borderRadius: 21, borderLeftWidth: 5, borderLeftColor: puzzle.grape, padding: 20, gap: 4, alignItems: "center" },
+  welcome: { backgroundColor: puzzle.grape, borderRadius: 25, padding: 20, gap: 6, alignItems: "center", borderBottomWidth: 6, borderBottomColor: puzzle.ink },
   welcomeText: { color: puzzle.white, textAlign: "center" },
+  roles: { flexDirection: "row", gap: 8 },
+  role: { flex: 1 },
   list: { gap: 7 },
-  player: { minHeight: 54, flexDirection: "row", alignItems: "center", padding: 7, gap: 8, borderColor: puzzle.lilac, borderWidth: 1, borderRadius: 11, backgroundColor: puzzle.white },
+  player: { ...surface, minHeight: 49, flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 8, borderRadius: 13 },
+  selected: { backgroundColor: puzzle.mint, borderColor: puzzle.mint, borderBottomColor: colors.leafEdge },
   name: { flex: 1 },
-  avatar: { width: 34, height: 34, borderRadius: 9, backgroundColor: puzzle.sunshine, alignItems: "center", justifyContent: "center" },
-  panel: { padding: 15, borderRadius: 17, gap: 9, backgroundColor: puzzle.white },
-  input: { borderWidth: 1, borderColor: puzzle.lilac, borderRadius: 10, minHeight: 52, padding: 11, color: puzzle.ink, fontSize: 16, fontFamily: fonts.body },
-  invalid: { borderColor: puzzle.error },
-  error: { color: puzzle.error, fontFamily: fonts.body },
-  pressed: { opacity: 0.72 },
+  panel: { ...surface, padding: 15, gap: 11 },
+  input: { ...puzzleText.body, backgroundColor: puzzle.paper, borderWidth: 2, borderColor: puzzle.lilac, borderRadius: 13, minHeight: 52, padding: 11 },
+  error: { ...puzzleText.body, backgroundColor: puzzle.blush, borderRadius: 10, padding: 9, color: puzzle.error },
 });

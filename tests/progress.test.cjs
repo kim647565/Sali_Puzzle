@@ -1,6 +1,14 @@
 let mockCompletionFailure = false;
 let mockDb;
 
+jest.mock("expo-secure-store", () => {
+  const entries = new Map();
+  return {
+    getItem: (key) => entries.get(key) ?? null,
+    setItem: (key, pin) => entries.set(key, pin),
+  };
+});
+
 jest.mock("expo-sqlite", () => ({
   openDatabaseSync: () => {
     const { DatabaseSync } = require("node:sqlite");
@@ -69,6 +77,7 @@ test("keeps legacy scores without counting them as poetry progress", () => {
   expect(database.loadProgress("legacy").plants).toEqual({ status: "COMPLETED", bestScore: 500, stars: 2 });
   expect(database.loadAttempts("legacy")).toHaveLength(0);
   expect(database.loadEarnedPoints("legacy")).toBe(500);
+  expect(state().setPlayer("legacy", "111111")).toBe(true);
   expect(state().progress[levels[0].id]).toBeUndefined();
   expect(state().startRound(levels[1].id)).toBe(false);
 });
@@ -81,14 +90,15 @@ test("keeps previous puzzle attempts in history without reopening an obsolete bo
   hydratePlayers();
   expect(state().round).toBeNull();
   expect(database.loadAttempts("legacy")[0]).toMatchObject({ levelId: "plants", wordHuntScore: 100 });
+  expect(state().setPlayer("legacy", "111111")).toBe(true);
   expect(state().startRound(levels[0].id)).toBe(true);
   expect(state().round.found).toEqual({});
 });
 
 test("profiles, resumption, stage gates, completion, export, and progress reset", () => {
-  expect(state().createPlayer("")).toBe(false);
-  expect(state().createPlayer('=Learner, "One"')).toBe(true);
-  expect(state().createPlayer(' =learner, "one" ')).toBe(false);
+  expect(state().createPlayer("", "123456")).toBe(false);
+  expect(state().createPlayer('=Learner, "One"', "123456")).toBe(true);
+  expect(state().createPlayer(' =learner, "one" ', "123456")).toBe(false);
   const first = state().player;
   const level = levels[0];
   expect(state().startRound(levels[1].id)).toBe(false);
@@ -103,6 +113,8 @@ test("profiles, resumption, stage gates, completion, export, and progress reset"
   state().setPreference("backgroundMusic", true);
   state().setPreference("tutorialSeen", true);
   hydratePlayers();
+  expect(state().player).toBeNull();
+  expect(state().setPlayer(first.id, "123456")).toBe(true);
   expect(state().round).toMatchObject({ id: attemptId, paused: true, hints: 1 });
   expect(state().preferences).toMatchObject({ backgroundMusic: true, tutorialSeen: true });
   state().setPaused(false);
@@ -134,11 +146,11 @@ test("profiles, resumption, stage gates, completion, export, and progress reset"
   expect(state().startRound(levels[1].id)).toBe(true);
   state().resetRound();
   expect(database.loadAttempts(first.id).some((item) => item.status === "ABANDONED")).toBe(true);
-  expect(state().createPlayer("Second")).toBe(true);
+  expect(state().createPlayer("Second", "222222")).toBe(true);
   expect(database.loadAttempts(state().player.id)).toHaveLength(0);
   expect(state().startRound(levels[1].id)).toBe(false);
   expect(state().preferences.backgroundMusic).toBe(false);
-  state().setPlayer(first);
+  expect(state().setPlayer(first.id, "123456")).toBe(true);
   state().resetProgress();
   expect(database.loadProgress(first.id)).toEqual({});
   expect(database.loadAttempts(first.id)).toHaveLength(0);
@@ -182,22 +194,79 @@ test("updates version 2 lesson text and keeps the saved puzzle", () => {
   expect(database.loadOpenRounds(playerId)[0].id).toBe(id);
 });
 
-test("vocabulary stages unlock in order, persist per player and clear on reset", () => {
-  expect(state().createPlayer("Talasalitaan")).toBe(true);
+test("vocabulary games can be completed independently, persist per player and clear on reset", () => {
+  expect(state().createPlayer("Talasalitaan", "333333")).toBe(true);
   const player = state().player;
-  expect(state().completeVocabularyStage(2)).toBe(false);
+  expect(state().completeVocabularyStage(4)).toBe(true);
   expect(state().completeVocabularyStage(1)).toBe(true);
   expect(state().completeVocabularyStage(2)).toBe(true);
   expect(state().completeVocabularyStage(1)).toBe(true);
   hydratePlayers();
-  expect(state().vocabularyProgress).toBe(2);
-  expect(state().createPlayer("Bagong Talasalitaan")).toBe(true);
-  expect(state().vocabularyProgress).toBe(0);
-  state().setPlayer(player);
-  expect(state().vocabularyProgress).toBe(2);
+  expect(state().setPlayer(player.id, "333333")).toBe(true);
+  expect(state().vocabularyCompleted).toEqual([1, 2, 4]);
+  expect(state().createPlayer("Bagong Talasalitaan", "444444")).toBe(true);
+  expect(state().vocabularyCompleted).toEqual([]);
+  expect(state().setPlayer(player.id, "333333")).toBe(true);
+  expect(state().vocabularyCompleted).toEqual([1, 2, 4]);
   expect(state().completeVocabularyStage(3)).toBe(true);
   expect(state().completeVocabularyStage(4)).toBe(true);
   expect(state().completeVocabularyStage(5)).toBe(false);
   state().resetProgress();
-  expect(database.loadVocabularyProgress(player.id)).toBe(0);
+  expect(database.loadVocabularyCompletions(player.id)).toEqual([]);
+});
+
+test("migrates finished games from the old Talasalitaan sequence without inventing dates", () => {
+  mockDb.exec("INSERT INTO vocabulary_progress VALUES ('legacy', 2); PRAGMA user_version = 3");
+  database.initializeDatabase();
+  database.initializeDatabase();
+  expect(database.loadVocabularyCompletions("legacy")).toEqual([
+    { stage: 1, completedAt: null }, { stage: 2, completedAt: null },
+  ]);
+});
+
+test("teacher access requires its PIN and student profiles require their own PINs", () => {
+  database.savePlayer("old-student", "Dating Student");
+  const completed = {
+    id: "old-student-attempt", levelId: levels[0].id, playerId: "old-student",
+    startedAt: "2025-01-01", elapsedMs: 1000, paused: false,
+    found: { TULA: [] }, solved: [], letters: {}, wrong: 0, hints: 1,
+    result: { score: 100, accuracy: 100, stars: 3, completedAt: "2025-01-01" },
+  };
+  database.saveRound(completed);
+  hydratePlayers();
+  expect(state().enterTeacher("555555", false)).toBe(false);
+  expect(state().enterTeacher("555555", true)).toBe(true);
+  expect(state().player).toBeNull();
+  expect(state().studentTotals()).toContainEqual(expect.objectContaining({ id: "legacy", points: 500 }));
+  expect(state().classVocabulary()).toEqual([{ stage: 1, count: 1 }, { stage: 2, count: 1 }]);
+  expect(state().setPlayer("old-student", "654321")).toBe(false);
+  expect(state().setLegacyStudentPin("old-student", "654321")).toBe(true);
+  expect(state().setLegacyStudentPin("old-student", "555555")).toBe(false);
+  expect(state().studentReport("old-student")).toMatchObject({
+    points: 100,
+    attempts: [{ score: 100, feedback: expect.stringContaining("bago gumamit ng pahiwatig") }],
+  });
+  database.saveRound({ ...completed, id: "old-student-replay", result: undefined, wrong: 1 },
+    { stage: "word-hunt", answer: "TU", correct: false });
+  expect(state().classActivity()).toMatchObject({
+    studentsWithCompletedGames: 1, completedLevels: 1, completedGames: 1,
+    correct: 1, wrong: 0, hints: 1, wordHuntMistakes: 0, crosswordMistakes: 0,
+  });
+  database.saveRound({ ...completed, id: "old-student-replay", wrong: 1 });
+  expect(state().classActivity()).toMatchObject({
+    studentsWithCompletedGames: 1, completedLevels: 1, completedGames: 2,
+    correct: 2, wrong: 1, hints: 2, wordHuntMistakes: 1, crosswordMistakes: 0,
+  });
+  expect(state().enterTeacher("000000", true)).toBe(false);
+  state().signOut();
+  expect(state().setPlayer("old-student", "555555")).toBe(false);
+  expect(state().setPlayer("old-student", "654321")).toBe(true);
+  expect(state().studentReport("legacy")).toBeUndefined();
+  expect(state().studentTotals()).toEqual([]);
+  expect(state().classActivity()).toBeNull();
+  expect(state().classVocabulary()).toEqual([]);
+  expect(state().setLegacyStudentPin("legacy", "654321")).toBe(false);
+  hydratePlayers();
+  expect(state()).toMatchObject({ teacher: false, teacherConfigured: true, player: null });
+  expect(state().enterTeacher("555555", false)).toBe(true);
 });

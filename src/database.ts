@@ -1,6 +1,7 @@
 import * as SQLite from "expo-sqlite";
 import { lessonCatalog, lessonPlainText, levelReading } from "./data/lessonDocument";
 import { getLevel, levels } from "./data/levels";
+import { vocabularyStages } from "./data/vocabularyActivities";
 import { Progress } from "./types";
 import { AnswerLog, Attempt, pointsPerAnswer, Round, type PuzzleMistakes } from "./engines/round";
 import { defaultPreferences, Preferences } from "./preferences";
@@ -39,6 +40,12 @@ export function initializeDatabase() {
       player_id TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
       completed INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS vocabulary_completions (
+      player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      stage INTEGER NOT NULL,
+      completed_at TEXT,
+      PRIMARY KEY (player_id, stage)
+    );
     CREATE TABLE IF NOT EXISTS game_attempts (
       id TEXT PRIMARY KEY, player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE, level_id TEXT NOT NULL REFERENCES levels(id),
       status TEXT NOT NULL CHECK(status IN ('IN_PROGRESS','COMPLETED','ABANDONED')), started_at TEXT NOT NULL,
@@ -56,7 +63,7 @@ export function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS answer_logs_attempt ON answer_logs (attempt_id);
   `);
   const version = database.getFirstSync<{ user_version: number }>("PRAGMA user_version")?.user_version ?? 0;
-  if (version >= 3) return;
+  if (version >= 4) return;
   database.withTransactionSync(() => {
     if (version < 2) {
       const now = new Date().toISOString();
@@ -66,16 +73,24 @@ export function initializeDatabase() {
         for (const clue of level.clues) database.runSync("INSERT INTO crossword_clues VALUES (?, ?, ?, ?, ?, ?, ?)", level.id, clue.number, clue.direction, clue.clue, clue.answer, clue.row, clue.column);
       }
     }
-    for (const level of levels) {
-      const { lessonId, sections } = levelReading[level.id];
-      database.runSync(
-        `INSERT INTO lessons (id, level_id, title, objectives, content, summary) VALUES (?, ?, ?, '[]', ?, '')
-         ON CONFLICT(level_id) DO UPDATE SET title = excluded.title, objectives = excluded.objectives,
-         content = excluded.content, summary = excluded.summary`,
-        level.id, level.id, lessonCatalog[lessonId].title, lessonPlainText(sections),
-      );
+    if (version < 3) {
+      for (const level of levels) {
+        const { lessonId, sections } = levelReading[level.id];
+        database.runSync(
+          `INSERT INTO lessons (id, level_id, title, objectives, content, summary) VALUES (?, ?, ?, '[]', ?, '')
+           ON CONFLICT(level_id) DO UPDATE SET title = excluded.title, objectives = excluded.objectives,
+           content = excluded.content, summary = excluded.summary`,
+          level.id, level.id, lessonCatalog[lessonId].title, lessonPlainText(sections),
+        );
+      }
     }
-    database.execSync("PRAGMA user_version = 3");
+    for (const stage of vocabularyStages.keys()) {
+      database.runSync(`
+        INSERT OR IGNORE INTO vocabulary_completions (player_id, stage)
+        SELECT player_id, ? FROM vocabulary_progress WHERE completed >= ?
+      `, stage + 1, stage + 1);
+    }
+    database.execSync("PRAGMA user_version = 4");
   });
 }
 
@@ -125,20 +140,26 @@ export function clearProgress(playerId: string) {
     database.runSync("DELETE FROM game_attempts WHERE player_id = ?", playerId);
     database.runSync("DELETE FROM attempts WHERE player_id = ?", playerId);
     database.runSync("DELETE FROM vocabulary_progress WHERE player_id = ?", playerId);
+    database.runSync("DELETE FROM vocabulary_completions WHERE player_id = ?", playerId);
   });
 }
 
-export function loadVocabularyProgress(playerId: string) {
-  return database.getFirstSync<{ completed: number }>(
-    "SELECT completed FROM vocabulary_progress WHERE player_id = ?", playerId,
-  )?.completed ?? 0;
+export function loadVocabularyCompletions(playerId: string) {
+  return database.getAllSync<{ stage: number; completedAt: string | null }>(
+    "SELECT stage, completed_at AS completedAt FROM vocabulary_completions WHERE player_id = ? ORDER BY stage", playerId,
+  );
 }
 
-export function saveVocabularyProgress(playerId: string, completed: number) {
+export function saveVocabularyCompletion(playerId: string, stage: number) {
   database.runSync(
-    `INSERT INTO vocabulary_progress VALUES (?, ?)
-     ON CONFLICT(player_id) DO UPDATE SET completed = MAX(completed, excluded.completed)`,
-    playerId, completed,
+    "INSERT OR IGNORE INTO vocabulary_completions VALUES (?, ?, ?)",
+    playerId, stage, new Date().toISOString(),
+  );
+}
+
+export function loadClassVocabulary() {
+  return database.getAllSync<{ stage: number; count: number }>(
+    "SELECT stage, COUNT(*) AS count FROM vocabulary_completions GROUP BY stage ORDER BY stage",
   );
 }
 
@@ -213,6 +234,42 @@ export function loadPuzzleMistakes(playerId: string, attemptId: string): PuzzleM
     FROM answer_logs AS logs JOIN game_attempts AS attempt ON attempt.id = logs.attempt_id
     WHERE attempt.player_id = ? AND attempt.id = ? AND logs.is_correct = 0
   `, playerId, attemptId) ?? { wordHunt: 0, crossword: 0 };
+}
+
+export type ClassActivity = {
+  studentsWithCompletedGames: number;
+  completedGames: number;
+  completedLevels: number;
+  vocabularyStagesCompleted: number;
+  correct: number;
+  wrong: number;
+  hints: number;
+  wordHuntMistakes: number;
+  crosswordMistakes: number;
+};
+
+export function loadClassActivity() {
+  const levelIds = levels.map(({ id }) => id);
+  return database.getFirstSync<ClassActivity>(`
+    WITH completed_games AS (
+      SELECT id, player_id, correct_answers, wrong_attempts, hints_used
+      FROM game_attempts WHERE status = 'COMPLETED'
+    ), mistakes AS (
+      SELECT COUNT(CASE WHEN logs.stage = 'word-hunt' THEN 1 END) AS wordHuntMistakes,
+             COUNT(CASE WHEN logs.stage = 'crossword' THEN 1 END) AS crosswordMistakes
+      FROM answer_logs AS logs JOIN completed_games AS game ON game.id = logs.attempt_id
+      WHERE logs.is_correct = 0
+    )
+    SELECT COUNT(DISTINCT player_id) AS studentsWithCompletedGames, COUNT(*) AS completedGames,
+           (SELECT COUNT(*) FROM player_progress
+             WHERE status = 'COMPLETED' AND level_id IN (${levelIds.map(() => "?").join(", ")})) AS completedLevels,
+           (SELECT COUNT(*) FROM vocabulary_completions) AS vocabularyStagesCompleted,
+           COALESCE(SUM(correct_answers), 0) AS correct, COALESCE(SUM(wrong_attempts), 0) AS wrong,
+           COALESCE(SUM(hints_used), 0) AS hints,
+           (SELECT wordHuntMistakes FROM mistakes) AS wordHuntMistakes,
+           (SELECT crosswordMistakes FROM mistakes) AS crosswordMistakes
+    FROM completed_games
+  `, ...levelIds);
 }
 
 export function loadEarnedPoints(playerId: string) {

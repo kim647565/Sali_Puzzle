@@ -7,6 +7,7 @@ import { getLevel } from "../src/data/levels";
 import { gameLabels } from "../src/data/gameGuide";
 import { Preferences } from "../src/preferences";
 import { useAppStore } from "../src/store";
+import { colors, surface } from "../src/theme";
 
 const controls = [
   { key: "soundEffects", label: "Tunog ng sagot", description: "Magpatunog kapag may tama o maling sagot." },
@@ -57,6 +58,10 @@ export default function Settings() {
       {!player && <HubLink icon="people-outline" label="Pumili ng Manlalaro" onPress={() => router.push("/login")} />}
       {active && <HubLink icon="refresh-outline" tint={puzzle.blush} label="Ulitin ang Kasalukuyang Palaisipan" onPress={resetPuzzle} />}
       {player && <HubLink icon="trash-outline" tint={puzzle.blush} label="Burahin ang mga Tala ng Manlalaro" onPress={resetProgress} />}
+      {player && <HubLink icon="log-out-outline" label="Lumabas sa Account" onPress={() => {
+        useAppStore.getState().signOut();
+        router.dismissTo("/login");
+      }} />}
     </View>
     <View style={styles.panel}>
       <Text style={puzzleText.heading}>Tungkol sa Sali Puzzle</Text>
@@ -67,8 +72,8 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
-  profile: { backgroundColor: puzzle.lilac, borderRadius: 17, paddingHorizontal: 11 },
-  panel: { backgroundColor: puzzle.white, borderRadius: 17, padding: 16, gap: 9 },
+  profile: { backgroundColor: puzzle.mint, borderRadius: 20, borderBottomWidth: 4, borderBottomColor: colors.leafEdge, paddingHorizontal: 11 },
+  panel: { ...surface, padding: 16, gap: 9 },
   row: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
   copy: { flex: 1, gap: 2 },
 });

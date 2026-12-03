@@ -10,6 +10,7 @@ import { gameLabels } from "../../src/data/gameGuide";
 import { loadPuzzleMistakes } from "../../src/database";
 import { formatDuration, pointsPerAnswer, roundFeedback } from "../../src/engines/round";
 import { useAppStore } from "../../src/store";
+import { colors, fonts, surface } from "../../src/theme";
 
 const starReveal = FadeInDown.duration(300).reduceMotion(ReduceMotion.System);
 
@@ -41,7 +42,9 @@ export default function Results() {
   ];
 
   return (
-    <PuzzleScreen level={level} stage="Resulta">
+    <PuzzleScreen level={level} stage="Resulta" footer={
+      <PuzzleButton onPress={() => router.replace(next ? `/lesson/${next.id}` : "/levels")}>{next ? "Laruin ang Susunod na Antas" : "Tingnan ang mga Antas"}</PuzzleButton>
+    }>
       <View>
         <Text accessibilityRole="header" style={puzzleText.title}>{gameLabels.levelCompleted}</Text>
         <Text style={puzzleText.body}>{level.title}</Text>
@@ -77,7 +80,6 @@ export default function Results() {
           </View>
         ))}
       </View>
-      <PuzzleButton onPress={() => router.replace(next ? `/lesson/${next.id}` : "/levels")}>{next ? "Laruin ang Susunod na Antas" : "Tingnan ang mga Antas"}</PuzzleButton>
       <PuzzleButton quiet onPress={() => router.replace(`/lesson/${level.id}`)}>Laruin Muli ang Antas</PuzzleButton>
       <PuzzleButton quiet onPress={() => router.push("/records")}>{gameLabels.viewRecords}</PuzzleButton>
       <PuzzleButton quiet onPress={() => router.dismissTo("/home")}>Bumalik sa Simula</PuzzleButton>
@@ -86,12 +88,12 @@ export default function Results() {
 }
 
 const styles = StyleSheet.create({
-  scoreCard: { padding: 24, backgroundColor: puzzle.sunshine, borderRadius: 24, alignItems: "center", gap: 7, borderBottomWidth: 5, borderBottomColor: "#DF961E" },
+  scoreCard: { padding: 20, backgroundColor: puzzle.sunshine, borderRadius: 25, alignItems: "center", gap: 7, borderBottomWidth: 6, borderBottomColor: colors.yellowEdge },
   stars: { flexDirection: "row", alignItems: "center", gap: 9 },
-  score: { fontSize: 40, fontWeight: "900", letterSpacing: -1, color: puzzle.ink, textAlign: "center" },
-  feedback: { gap: 5, padding: 14, borderRadius: 13, borderLeftWidth: 4, borderLeftColor: puzzle.grape, backgroundColor: puzzle.white },
-  breakdown: { gap: 8, padding: 14, borderRadius: 13, borderWidth: 1, borderColor: puzzle.lilac, backgroundColor: puzzle.white },
+  score: { fontSize: 34, fontFamily: fonts.heading, letterSpacing: -1, color: puzzle.ink, textAlign: "center" },
+  feedback: { gap: 5, padding: 14, borderRadius: 15, backgroundColor: puzzle.mint },
+  breakdown: { ...surface, gap: 8, padding: 14 },
   puzzleResult: { paddingTop: 8, borderTopWidth: 1, borderTopColor: puzzle.lilac },
-  stats: { flexDirection: "row", flexWrap: "wrap", rowGap: 14, padding: 16, borderRadius: 17, backgroundColor: puzzle.white, borderWidth: 1, borderColor: puzzle.lilac },
+  stats: { ...surface, flexDirection: "row", flexWrap: "wrap", rowGap: 14, padding: 16 },
   stat: { width: "50%", paddingEnd: 5, gap: 3 },
 });

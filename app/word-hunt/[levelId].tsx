@@ -14,7 +14,7 @@ import { pointsPerAnswer, Round } from "../../src/engines/round";
 import { Cell, findWordStart, sameCell, selectionToWord } from "../../src/engines/wordHunt";
 import { useAppStore } from "../../src/store";
 import { Level } from "../../src/types";
-import { fonts } from "../../src/theme";
+import { fonts, surface } from "../../src/theme";
 
 type Path = { start: Cell; end: Cell };
 type Feedback = { message: string; tone: "info" | "correct" | "wrong" };
@@ -149,7 +149,8 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
   }
 
   return (
-    <PuzzleScreen level={level} stage="Hanap-Salita" scrollGesture={scrollGesture}>
+    <PuzzleScreen level={level} stage="Hanap-Salita" scrollGesture={scrollGesture} footer={done &&
+      <PuzzleButton onPress={() => router.push(`/crossword/${level.id}`)}>Sagutan ang {gameLabels.crossword}</PuzzleButton>}>
       <View>
         <Text accessibilityRole="header" style={puzzleText.title}>Hanap-Salita</Text>
         <Text style={puzzleText.body}>{level.title}</Text>
@@ -192,7 +193,9 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
         </GestureDetector>
       </View>
       <View style={[styles.feedback, !active && feedback.tone === "correct" && styles.correct, !active && feedback.tone === "wrong" && styles.wrong]}>
-        <Text accessibilityLiveRegion={drag ? "none" : "polite"} style={puzzleText.body}>
+        <Ionicons accessible={false} name={active ? "finger-print" : feedback.tone === "correct" ? "checkmark-circle" : feedback.tone === "wrong" ? "alert-circle" : "information-circle-outline"}
+          color={!active && feedback.tone === "wrong" ? puzzle.error : puzzle.grape} size={23} />
+        <Text accessibilityLiveRegion={drag ? "none" : "polite"} style={[puzzleText.body, styles.feedbackCopy]}>
           {activeWord ? `Napili ang ${activeWord}.${start ? " Pindutin ang huling titik." : ""}` : feedback.message}
         </Text>
       </View>
@@ -214,7 +217,6 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
           ))}
         </View>
       </View>
-      {done && <PuzzleButton onPress={() => router.push(`/crossword/${level.id}`)}>Sagutan ang {gameLabels.crossword}</PuzzleButton>}
     </PuzzleScreen>
   );
 }
@@ -236,7 +238,7 @@ function Trace({ start, end, size, color }: Path & { size: number; color: string
 }
 
 const styles = StyleSheet.create({
-  board: { backgroundColor: puzzle.white, borderRadius: 19, padding: 10, borderWidth: 1, borderColor: puzzle.lilac, borderTopWidth: 5, borderTopColor: puzzle.sunshine },
+  board: { ...surface, padding: 9 },
   grid: { width: "100%", aspectRatio: 1 },
   row: { flex: 1, flexDirection: "row" },
   cell: { flex: 1, alignItems: "center", justifyContent: "center", borderRadius: 30, borderWidth: 2, borderColor: "transparent" },
@@ -244,7 +246,8 @@ const styles = StyleSheet.create({
   hinted: { borderColor: puzzle.grape, borderStyle: "dashed" },
   letter: { fontFamily: fonts.heading, color: puzzle.ink, includeFontPadding: false },
   lightLetter: { color: puzzle.white },
-  feedback: { backgroundColor: puzzle.lilac, paddingHorizontal: 14, paddingVertical: 10, minHeight: 45, borderRadius: 13, justifyContent: "center" },
+  feedback: { backgroundColor: puzzle.lilac, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 8 },
+  feedbackCopy: { flex: 1 },
   correct: { backgroundColor: puzzle.mint },
   wrong: { backgroundColor: puzzle.blush },
   bank: { gap: 8 },

@@ -1,4 +1,4 @@
-import { PropsWithChildren, useState } from "react";
+import { PropsWithChildren, type ReactNode, useState } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -8,27 +8,30 @@ import { Level } from "../types";
 import { gameLabels } from "../data/gameGuide";
 import { useAppStore } from "../store";
 import { colors, fonts } from "../theme";
+import { Button } from "./Button";
+import { ScreenFooter } from "./Screen";
 
 export const puzzle = {
   paper: colors.paper,
   sunshine: colors.amber,
   ink: colors.ink,
-  grape: colors.indigo,
+  grape: colors.primary,
   lilac: colors.line,
   white: colors.white,
-  success: "#155F47",
-  mint: colors.mint,
-  error: colors.coral,
-  blush: "#FBE4E8",
+  success: colors.primary,
+  mint: colors.leaf,
+  error: colors.error,
+  blush: colors.errorBackground,
 } as const;
 
 type PuzzleScreenProps = PropsWithChildren<{
   level: Level;
   stage: "Hanap-Salita" | typeof gameLabels.crossword | "Resulta";
   scrollGesture?: NativeGesture;
+  footer?: ReactNode;
 }>;
 
-export function PuzzleScreen({ level, stage, scrollGesture, children }: PuzzleScreenProps) {
+export function PuzzleScreen({ level, stage, scrollGesture, children, footer }: PuzzleScreenProps) {
   const audioOn = useAppStore((state) => state.preferences.soundEffects);
   const [viewportHeight, setViewportHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
@@ -58,6 +61,7 @@ export function PuzzleScreen({ level, stage, scrollGesture, children }: PuzzleSc
   return (
     <SafeAreaView style={styles.safe}>
       {scrollGesture ? <GestureDetector gesture={scrollGesture}>{content}</GestureDetector> : content}
+      {footer && <ScreenFooter>{footer}</ScreenFooter>}
     </SafeAreaView>
   );
 }
@@ -90,14 +94,7 @@ export function PuzzleButton({ children, onPress, quiet = false, sunshine = fals
   sunshine?: boolean;
   disabled?: boolean;
 }>) {
-  const [focused, setFocused] = useState(false);
-  return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-      style={({ pressed }) => [styles.button, quiet && styles.quiet, sunshine && styles.sunshine, focused && styles.focused, (pressed || disabled) && styles.pressed]}>
-      <Text style={[styles.buttonText, quiet && styles.quietText, sunshine && styles.sunshineText]}>{children}</Text>
-    </Pressable>
-  );
+  return <Button variant={sunshine ? "secondary" : quiet ? "quiet" : "primary"} onPress={onPress} disabled={disabled}>{children}</Button>;
 }
 
 const styles = StyleSheet.create({
@@ -105,22 +102,15 @@ const styles = StyleSheet.create({
   viewport: { flex: 1 },
   scroll: { flexGrow: 1 },
   content: { width: "100%", maxWidth: 490, alignSelf: "center", paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 14 },
-  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  icon: { width: 46, height: 46, alignItems: "center", justifyContent: "center", borderRadius: 13, backgroundColor: puzzle.white, borderWidth: 1, borderColor: puzzle.lilac },
-  audioOn: { backgroundColor: puzzle.grape },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingBottom: 9, borderBottomWidth: 2, borderBottomColor: puzzle.lilac },
+  icon: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 15, backgroundColor: puzzle.white, borderWidth: 2, borderColor: puzzle.lilac },
+  audioOn: { backgroundColor: puzzle.grape, borderColor: puzzle.grape },
   stage: { flexShrink: 1, textAlign: "center", color: puzzle.grape, fontSize: 14, fontFamily: fonts.button },
   progress: { gap: 7 },
   progressRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 4 },
   progressText: { color: puzzle.ink, fontFamily: fonts.button, fontSize: 14 },
   track: { flexDirection: "row", gap: 4 },
-  segment: { flex: 1, height: 7, borderRadius: 8, backgroundColor: puzzle.lilac },
-  filled: { backgroundColor: puzzle.grape },
-  button: { borderRadius: 13, backgroundColor: puzzle.grape, minHeight: 52, paddingVertical: 10, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
-  quiet: { backgroundColor: puzzle.white, borderColor: puzzle.lilac },
-  sunshine: { backgroundColor: puzzle.sunshine },
-  focused: { borderColor: puzzle.ink },
-  buttonText: { color: puzzle.white, fontSize: 15, fontFamily: fonts.button, textAlign: "center" },
-  quietText: { color: puzzle.grape },
-  sunshineText: { color: puzzle.ink },
+  segment: { flex: 1, height: 10, borderRadius: 8, backgroundColor: puzzle.lilac },
+  filled: { backgroundColor: colors.tealEdge },
   pressed: { opacity: 0.72 },
 });

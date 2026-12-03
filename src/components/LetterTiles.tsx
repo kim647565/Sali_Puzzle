@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { fonts } from "../theme";
+import { colors, fonts } from "../theme";
 import { puzzle } from "./PuzzleScreen";
 
 export function LetterTiles({ word, square = false }: { word: string; square?: boolean }) {
@@ -19,7 +19,7 @@ export function LetterTiles({ word, square = false }: { word: string; square?: b
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, paddingTop: 8, paddingBottom: 12 },
   square: { width: 91, flexDirection: "row", flexWrap: "wrap", gap: 5, transform: [{ rotate: "7deg" }] },
-  tile: { width: 43, height: 44, borderRadius: 9, backgroundColor: puzzle.lilac, alignItems: "center", justifyContent: "center", borderBottomWidth: 4, borderBottomColor: puzzle.ink, transform: [{ rotate: "-5deg" }] },
+  tile: { width: 43, height: 44, borderRadius: 9, backgroundColor: colors.teal, alignItems: "center", justifyContent: "center", borderBottomWidth: 4, borderBottomColor: puzzle.ink, transform: [{ rotate: "-5deg" }] },
   raisedTile: { backgroundColor: puzzle.sunshine, transform: [{ translateY: -4 }, { rotate: "8deg" }] },
   lastTile: { backgroundColor: puzzle.mint, transform: [{ translateY: 3 }, { rotate: "7deg" }] },
   squareTile: { width: 43, height: 42, borderBottomWidth: 3, borderRadius: 7, transform: [] },

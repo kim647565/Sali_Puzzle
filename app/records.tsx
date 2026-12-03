@@ -13,7 +13,7 @@ import { loadAttempts, loadEarnedPoints } from "../src/database";
 import { attemptStatusLabels, recordsCsv } from "../src/engines/recordsCsv";
 import { Attempt, formatDuration } from "../src/engines/round";
 import { useAppStore } from "../src/store";
-import { fonts } from "../src/theme";
+import { colors, fonts, surface } from "../src/theme";
 
 const statuses = {
   COMPLETED: { icon: "checkmark", color: puzzle.success, tint: puzzle.mint },
@@ -27,7 +27,7 @@ const accuracyText = (accuracy: number | null) => accuracy === null ? "Wala pang
 export default function Records() {
   const player = useAppStore((state) => state.player);
   const progress = useAppStore((state) => state.progress);
-  const vocabularyProgress = useAppStore((state) => state.vocabularyProgress);
+  const vocabularyCompleted = useAppStore((state) => state.vocabularyCompleted);
   const [history, setHistory] = useState<{ playerId: string; entries: Attempt[]; earned: number }>();
   const [view, setView] = useState<(typeof views)[number]["id"]>("attempts");
   const [focused, setFocused] = useState<string>();
@@ -132,10 +132,10 @@ export default function Records() {
 
         <View style={styles.section}>
           <Text accessibilityRole="header" style={puzzleText.heading}>Mga Gawain sa Talasalitaan</Text>
-          <Text style={puzzleText.caption}>{vocabularyProgress} sa {vocabularyStages.length} ang natapos</Text>
+          <Text style={puzzleText.caption}>{vocabularyCompleted.length} sa {vocabularyStages.length} ang natapos</Text>
           <View style={styles.vocabularyList}>
             {vocabularyStages.map((stage, index) => {
-              const completedStage = index < vocabularyProgress;
+              const completedStage = vocabularyCompleted.includes(index + 1);
               return <View key={stage.title} style={styles.vocabularyRow}>
                 <Ionicons name={completedStage ? "checkmark-circle" : "ellipse-outline"}
                   size={18} color={completedStage ? puzzle.success : puzzle.grape} />
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   summaryCopy: { flex: 1 },
   summaryLabel: { color: puzzle.lilac, fontFamily: fonts.button, fontSize: 12 },
   points: { color: puzzle.white, fontFamily: fonts.heading, fontSize: 37, letterSpacing: -1.2 },
-  trophy: { width: 58, height: 58, borderRadius: 17, backgroundColor: puzzle.sunshine, borderBottomWidth: 4, borderBottomColor: puzzle.ink, alignItems: "center", justifyContent: "center", transform: [{ rotate: "7deg" }] },
+  trophy: { width: 58, height: 58, borderRadius: 17, backgroundColor: puzzle.sunshine, borderBottomWidth: 4, borderBottomColor: colors.yellowEdge, alignItems: "center", justifyContent: "center", transform: [{ rotate: "7deg" }] },
   segments: { flexDirection: "row", gap: 4 },
   segment: { flex: 1, height: 8, borderRadius: 4, backgroundColor: puzzle.ink },
   segmentComplete: { backgroundColor: puzzle.mint },
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
   tabLabelSelected: { color: puzzle.white },
   focused: { borderColor: puzzle.ink },
   pressed: { opacity: 0.72 },
-  list: { backgroundColor: puzzle.white, borderRadius: 16, overflow: "hidden" },
+  list: { ...surface, overflow: "hidden" },
   listMessage: { color: puzzle.ink, fontFamily: fonts.body, fontSize: 16, padding: 15 },
   attempt: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: puzzle.lilac },
   attemptButton: { padding: 11, gap: 8, borderRadius: 12, borderWidth: 2, borderColor: "transparent" },
@@ -310,6 +310,6 @@ const styles = StyleSheet.create({
   answerKey: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 3 },
   correctText: { color: puzzle.success, fontFamily: fonts.body, fontSize: 13 },
   wrongText: { color: puzzle.error, fontFamily: fonts.body, fontSize: 13 },
-  empty: { backgroundColor: puzzle.white, borderRadius: 16, padding: 15, gap: 8 },
+  empty: { ...surface, padding: 15, gap: 8 },
   emptyIcon: { width: 44, height: 44, borderRadius: 13, backgroundColor: puzzle.lilac, alignItems: "center", justifyContent: "center" },
 });

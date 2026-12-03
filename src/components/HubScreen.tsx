@@ -3,13 +3,14 @@ import { router } from "expo-router";
 import { useState, type ComponentProps, type PropsWithChildren } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { fonts } from "../theme";
+import { colors, fonts } from "../theme";
 import { puzzle } from "./PuzzleScreen";
 
 const tabs = [
   { id: "home", label: "Simula", icon: "home", outline: "home-outline", route: "/home" },
   { id: "trail", label: "Mga Antas", icon: "map", outline: "map-outline", route: "/levels" },
-  { id: "records", label: "Mga Tala", icon: "stats-chart", outline: "stats-chart-outline", route: "/records" },
+  { id: "vocabulary", label: "Talasalitaan", icon: "extension-puzzle", outline: "extension-puzzle-outline", route: "/talasalitaan" },
+  { id: "records", label: "Mga Tala", icon: "trophy", outline: "trophy-outline", route: "/records" },
   { id: "settings", label: "Mga Ayos", icon: "settings", outline: "settings-outline", route: "/settings" },
 ] as const;
 
@@ -81,14 +82,14 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: puzzle.paper },
   scroll: { flexGrow: 1 },
   content: { width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 18, paddingTop: 14, paddingBottom: 24, gap: 16 },
-  footer: { backgroundColor: puzzle.white, borderTopColor: puzzle.lilac, borderTopWidth: 1 },
-  tabs: { width: "100%", maxWidth: 560, alignSelf: "center", flexDirection: "row", paddingHorizontal: 8, paddingVertical: 5 },
-  tab: { flex: 1, minHeight: 55, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 3, borderWidth: 2, borderColor: "transparent", borderRadius: 14 },
+  footer: { backgroundColor: puzzle.white, borderTopColor: puzzle.lilac, borderTopWidth: 2 },
+  tabs: { width: "100%", maxWidth: 560, alignSelf: "center", flexDirection: "row", paddingHorizontal: 3, paddingVertical: 5 },
+  tab: { flex: 1, minHeight: 58, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 3, borderWidth: 2, borderColor: "transparent", borderRadius: 14 },
   focused: { borderColor: puzzle.grape },
   pressed: { opacity: 0.72 },
-  icon: { minWidth: 43, height: 28, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  selectedIcon: { backgroundColor: puzzle.lilac, minWidth: 51 },
-  label: { color: puzzle.ink, fontFamily: fonts.button, fontSize: 11, textAlign: "center" },
+  icon: { width: "82%", maxWidth: 54, height: 32, borderRadius: 10, borderBottomWidth: 3, borderBottomColor: "transparent", alignItems: "center", justifyContent: "center" },
+  selectedIcon: { backgroundColor: puzzle.mint, borderBottomColor: colors.leafEdge },
+  label: { color: puzzle.ink, fontFamily: fonts.button, fontSize: 10, textAlign: "center" },
   selectedLabel: { color: puzzle.grape },
   link: { minHeight: 62, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8, paddingHorizontal: 4, borderWidth: 2, borderColor: "transparent", borderRadius: 10 },
   linkIcon: { width: 42, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },

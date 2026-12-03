@@ -10,7 +10,7 @@ import { difficultyLabels, getLevel, isLevelUnlocked, levels } from "../src/data
 import { vocabularyStages } from "../src/data/vocabularyActivities";
 import { loadEarnedPoints } from "../src/database";
 import { useAppStore } from "../src/store";
-import { fonts, readingFont } from "../src/theme";
+import { colors, fonts, surface } from "../src/theme";
 
 const stages = [
   { label: "Aralin", icon: "book" },
@@ -24,7 +24,7 @@ export default function Home() {
   const round = useAppStore((state) => state.round);
   const ready = useAppStore((state) => state.ready);
   const tutorialSeen = useAppStore((state) => state.preferences.tutorialSeen);
-  const vocabularyProgress = useAppStore((state) => state.vocabularyProgress);
+  const vocabularyProgress = useAppStore((state) => state.vocabularyCompleted.length);
   const [total, setTotal] = useState<{ playerId: string; points: number }>();
   const [profileFocused, setProfileFocused] = useState(false);
 
@@ -54,11 +54,11 @@ export default function Home() {
     <HubScreen active="home">
       <View style={styles.header}>
         <View style={styles.greeting}>
-          <View style={styles.brandRow}>
-            <Ionicons name="book" size={17} color={puzzle.grape} />
-            <Text style={styles.brand}>Sali Puzzle</Text>
-          </View>
           <Text accessibilityRole="header" style={styles.greetingText}>Kumusta, {player.nickname}!</Text>
+          <View style={styles.points}>
+            <Ionicons name="star" size={17} color={puzzle.grape} />
+            <Text style={puzzleText.label}>{points.toLocaleString("fil-PH")} puntos</Text>
+          </View>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Magpalit ng manlalaro" onPress={() => router.push("/login")}
           onFocus={() => setProfileFocused(true)} onBlur={() => setProfileFocused(false)}
@@ -102,13 +102,7 @@ export default function Home() {
       </View>
 
       <View style={styles.progress}>
-        <View style={styles.progressHeading}>
-          <Text accessibilityRole="header" style={puzzleText.heading}>Mga Natapos Mo</Text>
-          <View style={styles.points}>
-            <Ionicons name="star" size={17} color={puzzle.grape} />
-            <Text style={puzzleText.label}>{points} puntos</Text>
-          </View>
-        </View>
+        <Text accessibilityRole="header" style={puzzleText.heading}>Mga Natapos Mo</Text>
         <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel="Mga natapos na antas" accessibilityValue={{ min: 0, max: levels.length, now: completed.length }}>
           {levels.map((level) => <View key={level.id} style={[styles.segment, progress[level.id]?.status === "COMPLETED" && styles.filled]} />)}
         </View>
@@ -146,33 +140,30 @@ function HomeShortcut({ icon, label, detail, tint, onPress }: {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  greeting: { flex: 1, gap: 2 },
-  brandRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  brand: { color: puzzle.grape, fontFamily: fonts.button, fontSize: 15 },
+  greeting: { flex: 1, gap: 5 },
   greetingText: { ...puzzleText.title, fontSize: 26, lineHeight: 35 },
-  avatar: { borderRadius: 16, backgroundColor: puzzle.lilac, borderColor: puzzle.lilac, borderWidth: 2, width: 50, height: 50, alignItems: "center", justifyContent: "center" },
+  avatar: { borderRadius: 18, backgroundColor: puzzle.mint, borderColor: puzzle.mint, borderBottomColor: colors.leafEdge, borderWidth: 2, borderBottomWidth: 4, width: 52, height: 52, alignItems: "center", justifyContent: "center" },
   avatarFocused: { borderColor: puzzle.grape },
   avatarLetter: { color: puzzle.grape, fontSize: 21, fontFamily: fonts.heading },
   pressed: { opacity: 0.72 },
-  hero: { borderRadius: 21, backgroundColor: puzzle.ink, padding: 17, gap: 16, borderLeftWidth: 5, borderLeftColor: puzzle.grape },
+  hero: { borderRadius: 25, backgroundColor: puzzle.grape, padding: 17, gap: 13, borderBottomWidth: 7, borderBottomColor: puzzle.ink },
   heroSpread: { flexDirection: "row", alignItems: "center", gap: 16, minHeight: 111, paddingRight: 3 },
   heroCopy: { flex: 1, gap: 7 },
   heroLabel: { color: puzzle.lilac, fontFamily: fonts.button, fontSize: 13 },
-  lesson: { color: puzzle.white, fontFamily: readingFont, fontSize: 28, lineHeight: 34 },
+  lesson: { color: puzzle.white, fontFamily: fonts.heading, fontSize: 25, lineHeight: 32, letterSpacing: -0.6 },
   stages: { flexDirection: "row", paddingVertical: 2 },
   stage: { flex: 1, alignItems: "center", gap: 5, paddingHorizontal: 2 },
-  stageIcon: { width: 35, height: 34, borderRadius: 11, backgroundColor: puzzle.lilac, alignItems: "center", justifyContent: "center" },
-  stageActive: { backgroundColor: puzzle.grape },
-  stageDone: { backgroundColor: puzzle.mint },
+  stageIcon: { width: 42, height: 39, borderRadius: 13, backgroundColor: puzzle.lilac, borderBottomWidth: 3, borderBottomColor: colors.edge, alignItems: "center", justifyContent: "center" },
+  stageActive: { backgroundColor: puzzle.grape, borderBottomColor: puzzle.ink },
+  stageDone: { backgroundColor: puzzle.mint, borderBottomColor: colors.leafEdge },
   stageLabel: { color: puzzle.ink, fontSize: 13, fontFamily: fonts.body, textAlign: "center" },
   stageLabelActive: { fontFamily: fonts.button, color: puzzle.grape },
   shortcuts: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  shortcut: { flexGrow: 1, flexBasis: 132, backgroundColor: puzzle.white, padding: 12, borderWidth: 2, borderColor: puzzle.lilac, borderRadius: 15, gap: 4 },
+  shortcut: { ...surface, flexGrow: 1, flexBasis: 132, padding: 12, gap: 4 },
   shortcutTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 3 },
   shortcutIcon: { width: 36, height: 36, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  progress: { gap: 8, paddingVertical: 12, borderTopWidth: 1, borderColor: puzzle.lilac },
-  progressHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
-  points: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: puzzle.sunshine, borderRadius: 9 },
+  progress: { gap: 8, paddingVertical: 12, borderTopWidth: 2, borderColor: puzzle.lilac },
+  points: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: puzzle.sunshine, borderRadius: 12 },
   track: { flexDirection: "row", gap: 4 },
   segment: { flex: 1, height: 7, borderRadius: 4, backgroundColor: puzzle.lilac },
   filled: { backgroundColor: puzzle.grape },

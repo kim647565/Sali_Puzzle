@@ -1,25 +1,42 @@
 import { create } from "zustand";
 import { Progress } from "./types";
-import { abandonRound, clearProgress, loadOpenRounds, loadPlayers, loadPreferences, loadProgress, loadVocabularyProgress, savePlayer, savePreferences, saveRound, saveVocabularyProgress, touchPlayer } from "./database";
-import { getLevel, isLevelUnlocked } from "./data/levels";
+import { abandonRound, clearProgress, loadAttempts, loadClassActivity, loadClassVocabulary, loadEarnedPoints, loadOpenRounds, loadPlayers, loadPreferences, loadProgress, loadPuzzleMistakes, loadVocabularyCompletions, savePlayer, savePreferences, saveRound, saveVocabularyCompletion, touchPlayer } from "./database";
+import { getLevel, isLevelUnlocked, levels } from "./data/levels";
 import { Cell, selectionToWord } from "./engines/wordHunt";
-import { AnswerLog, Round, scoreRound } from "./engines/round";
+import { AnswerLog, type Attempt, Round, roundFeedback, scoreRound } from "./engines/round";
 import { clueId, writeClue } from "./engines/crossword";
 import { defaultPreferences, Preferences } from "./preferences";
 import { vocabularyStages } from "./data/vocabularyActivities";
+import { readStudentPin, readTeacherPin, saveStudentPin, saveTeacherPin, validPin } from "./profilePins";
 
 type Player = { id: string; nickname: string };
+export type StudentReport = {
+  points: number;
+  completedLevels: number;
+  vocabularyCompleted: ReturnType<typeof loadVocabularyCompletions>;
+  attempts: (Attempt & { feedback: string })[];
+};
 type AppState = {
   player: Player | null;
   ready: boolean;
+  teacher: boolean;
+  teacherConfigured: boolean;
   players: Player[];
   progress: Progress;
-  vocabularyProgress: number;
+  vocabularyCompleted: number[];
   preferences: Preferences;
   round: Round | null;
   clockAt: number | null;
-  setPlayer: (player: Player) => void;
-  createPlayer: (nickname: string) => boolean;
+  setPlayer: (id: string, pin: string) => boolean;
+  createPlayer: (nickname: string, pin: string) => boolean;
+  signOut: () => void;
+  enterTeacher: (pin: string, setup: boolean) => boolean;
+  studentHasPin: (id: string) => boolean;
+  setLegacyStudentPin: (id: string, pin: string) => boolean;
+  studentTotals: () => (Player & { points: number })[];
+  classActivity: () => ReturnType<typeof loadClassActivity>;
+  classVocabulary: () => ReturnType<typeof loadClassVocabulary>;
+  studentReport: (id: string) => StudentReport | undefined;
   setPreference: (key: keyof Preferences, value: boolean) => void;
   startRound: (levelId: string) => boolean;
   setClockRunning: (running: boolean) => void;
@@ -39,7 +56,7 @@ function playerData(player: Player | null) {
   return {
     player,
     progress: player ? loadProgress(player.id) : {},
-    vocabularyProgress: player ? loadVocabularyProgress(player.id) : 0,
+    vocabularyCompleted: player ? loadVocabularyCompletions(player.id).map(({ stage }) => stage) : [],
     preferences: player ? loadPreferences(player.id) : defaultPreferences,
     round: player ? loadOpenRounds(player.id)[0] ?? null : null,
     clockAt: null,
@@ -60,20 +77,64 @@ export const useAppStore = create<AppState>((set, get) => {
   }
 
   return {
-    player: null, ready: false, players: [], progress: {}, vocabularyProgress: 0, preferences: defaultPreferences, round: null, clockAt: null,
-    setPlayer: (player) => {
+    player: null, ready: false, teacher: false, teacherConfigured: false,
+    players: [], progress: {}, vocabularyCompleted: [], preferences: defaultPreferences, round: null, clockAt: null,
+    signOut: () => {
       get().setClockRunning(false);
-      touchPlayer(player.id);
-      set(playerData(player));
+      set({ ...playerData(null), teacher: false });
     },
-    createPlayer: (nickname) => {
+    enterTeacher: (pin, setup) => {
+      if (!get().ready || !validPin(pin)) return false;
+      const stored = readTeacherPin();
+      if (setup ? stored !== null : stored !== pin) return false;
+      get().setClockRunning(false);
+      if (setup) saveTeacherPin(pin);
+      set({ ...playerData(null), teacher: true, teacherConfigured: true });
+      return true;
+    },
+    studentHasPin: (id) => readStudentPin(id) !== null,
+    setLegacyStudentPin: (id, pin) => {
+      if (!get().teacher || !validPin(pin) || !get().players.some((p) => p.id === id) || readStudentPin(id) !== null) return false;
+      saveStudentPin(id, pin);
+      return true;
+    },
+    setPlayer: (id, pin) => {
+      const player = get().players.find((p) => p.id === id);
+      if (!player || !validPin(pin)) return false;
+      const stored = readStudentPin(id);
+      if (stored === null ? get().teacherConfigured : stored !== pin) return false;
+      get().setClockRunning(false);
+      if (stored === null) saveStudentPin(id, pin);
+      touchPlayer(player.id);
+      set({ ...playerData(player), teacher: false });
+      return true;
+    },
+    createPlayer: (nickname, pin) => {
       const normalized = nickname.trim();
-      if (!normalized || get().players.some((item) => item.nickname.toLowerCase() === normalized.toLowerCase())) return false;
+      if (!get().ready || !normalized || !validPin(pin) || get().players.some((item) => item.nickname.toLowerCase() === normalized.toLowerCase())) return false;
       get().setClockRunning(false);
       const player = { id: newId(), nickname: normalized };
+      saveStudentPin(player.id, pin);
       savePlayer(player.id, player.nickname);
-      set((state) => ({ ...playerData(player), players: [player, ...state.players] }));
+      set((state) => ({ ...playerData(player), teacher: false, players: [player, ...state.players] }));
       return true;
+    },
+    studentTotals: () => get().teacher
+      ? get().players.map((player) => ({ ...player, points: loadEarnedPoints(player.id) }))
+      : [],
+    classActivity: () => get().teacher ? loadClassActivity() : null,
+    classVocabulary: () => get().teacher ? loadClassVocabulary() : [],
+    studentReport: (id) => {
+      if (!get().teacher || !get().players.some((p) => p.id === id)) return undefined;
+      const progress = loadProgress(id);
+      return {
+        points: loadEarnedPoints(id),
+        completedLevels: levels.filter((level) => progress[level.id]?.status === "COMPLETED").length,
+        vocabularyCompleted: loadVocabularyCompletions(id),
+        attempts: loadAttempts(id).map((attempt) => ({
+          ...attempt, feedback: attempt.status === "COMPLETED" ? roundFeedback(attempt, loadPuzzleMistakes(id, attempt.id)) : "",
+        })),
+      };
     },
     setPreference: (key, value) => {
       const { player, preferences } = get();
@@ -169,14 +230,14 @@ export const useAppStore = create<AppState>((set, get) => {
     resetProgress: () => {
       const player = get().player;
       if (player) clearProgress(player.id);
-      set({ progress: {}, vocabularyProgress: 0, round: null, clockAt: null });
+      set({ progress: {}, vocabularyCompleted: [], round: null, clockAt: null });
     },
     completeVocabularyStage: (stage) => {
-      const { player, vocabularyProgress } = get();
-      if (!player || !Number.isInteger(stage) || stage < 1 || stage > vocabularyStages.length || stage > vocabularyProgress + 1) return false;
-      if (stage > vocabularyProgress) {
-        saveVocabularyProgress(player.id, stage);
-        set({ vocabularyProgress: stage });
+      const { player, vocabularyCompleted } = get();
+      if (!player || !Number.isInteger(stage) || stage < 1 || stage > vocabularyStages.length) return false;
+      if (!vocabularyCompleted.includes(stage)) {
+        saveVocabularyCompletion(player.id, stage);
+        set({ vocabularyCompleted: [...vocabularyCompleted, stage] });
       }
       return true;
     },
@@ -185,5 +246,5 @@ export const useAppStore = create<AppState>((set, get) => {
 
 export function hydratePlayers() {
   const players = loadPlayers();
-  useAppStore.setState({ ready: true, players, ...playerData(players[0] ?? null) });
+  useAppStore.setState({ ready: true, players, teacher: false, teacherConfigured: readTeacherPin() !== null, ...playerData(null) });
 }

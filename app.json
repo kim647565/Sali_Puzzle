@@ -9,12 +9,33 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
-      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }]
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "android": {
       "package": "com.salipuzzle.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E8F1FF"
+        "backgroundColor": "#CEE398"
+      },
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "a3bc5484-089e-412a-bc32-44960dabbb93"
       }
     }
   }

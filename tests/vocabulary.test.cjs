@@ -2,6 +2,20 @@ const { dictionary } = require("../src/data/dictionary");
 const { contextRounds, pronunciation, synonymHunts, vocabularyClues, vocabularyStages } = require("../src/data/vocabularyActivities");
 const { crosswordGrid } = require("../src/engines/crossword");
 const { findWordStart } = require("../src/engines/wordHunt");
+const { teacherRecordsCsv } = require("../src/engines/recordsCsv");
+
+test("teacher CSV distinguishes all four games and escapes spreadsheet formulas", () => {
+  const csv = teacherRecordsCsv([{
+    id: "a1", nickname: '=Ana, "A"', points: 600, completedLevels: 1,
+    vocabularyCompleted: [{ stage: 4, completedAt: null }],
+    attempts: [],
+  }], () => "Aralin");
+  expect(csv.startsWith("\uFEFF")).toBe(true);
+  expect(csv).toContain('"\'=Ana, ""A"""');
+  expect(csv).toContain('"SALITA LINGHAGA","","Natapos"');
+  expect(csv).toContain('"DILA’T DIWA","","Hindi pa tapos"');
+  expect(csv.trimEnd().split("\r\n")).toHaveLength(6);
+});
 
 test("keeps the activity order and the dictionary's distinct stanza meanings", () => {
   expect(vocabularyStages.map((stage) => stage.title)).toEqual(["DILA’T DIWA", "KAHULUGRAMA", "SALITRAP", "SALITA LINGHAGA"]);

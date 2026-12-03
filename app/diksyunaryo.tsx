@@ -6,7 +6,7 @@ import { puzzle, puzzleText } from "../src/components/PuzzleScreen";
 import { Screen } from "../src/components/Screen";
 import { ScreenHeader } from "../src/components/ScreenHeader";
 import { dictionary } from "../src/data/dictionary";
-import { readingFont } from "../src/theme";
+import { colors, readingFont, surface } from "../src/theme";
 
 const entries = [...dictionary].sort((a, b) => a.word.localeCompare(b.word, "fil-PH") || a.stanza - b.stanza);
 
@@ -74,15 +74,15 @@ export default function Dictionary() {
 }
 
 const styles = StyleSheet.create({
-  search: { flexDirection: "row", alignItems: "center", minHeight: 52, gap: 8, backgroundColor: puzzle.white, paddingLeft: 12, paddingRight: 4, borderWidth: 2, borderColor: puzzle.lilac, borderRadius: 12 },
+  search: { ...surface, flexDirection: "row", alignItems: "center", minHeight: 54, gap: 8, paddingLeft: 12, paddingRight: 4 },
   focused: { borderColor: puzzle.grape },
   input: { ...puzzleText.body, flex: 1, minHeight: 48, paddingVertical: 8 },
   clear: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  list: { borderRadius: 14, backgroundColor: puzzle.white, overflow: "hidden" },
+  list: { ...surface, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", minHeight: 61, paddingHorizontal: 12, paddingVertical: 7, gap: 10, borderWidth: 1, borderColor: "transparent", borderBottomColor: puzzle.lilac },
-  open: { backgroundColor: puzzle.paper },
+  open: { backgroundColor: puzzle.mint },
   pressed: { opacity: 0.72 },
-  initial: { ...puzzleText.label, backgroundColor: puzzle.lilac, paddingHorizontal: 12, paddingVertical: 5 },
+  initial: { ...puzzleText.label, backgroundColor: puzzle.mint, borderBottomColor: colors.leafEdge, borderBottomWidth: 3, paddingHorizontal: 12, paddingVertical: 5 },
   word: { color: puzzle.ink, fontSize: 19, lineHeight: 25, fontFamily: readingFont },
   name: { flex: 1 },
   details: { padding: 12, gap: 10, backgroundColor: puzzle.paper, borderLeftWidth: 3, borderLeftColor: puzzle.grape },

@@ -12,7 +12,7 @@ import { clueCells, clueId, crosswordGrid, writeClue, Clue } from "../../src/eng
 import { pointsPerAnswer, Round } from "../../src/engines/round";
 import { useAppStore } from "../../src/store";
 import { Level } from "../../src/types";
-import { fonts } from "../../src/theme";
+import { fonts, surface } from "../../src/theme";
 
 const directionLabels = { across: "Pahalang", down: "Pababa" } as const;
 
@@ -187,7 +187,10 @@ function CrosswordBoard({ level, round }: { level: Level; round: Round }) {
           </View>
         </View>
       )}
-      {(error || announcement) !== "" && <Text accessibilityLiveRegion="polite" style={[styles.message, error ? styles.error : styles.success]}>{error || announcement}</Text>}
+          {(error || announcement) !== "" && <View style={[styles.message, error ? styles.error : styles.success]}>
+            <Ionicons accessible={false} name={error ? "alert-circle" : "checkmark-circle"} size={22} color={error ? puzzle.error : puzzle.success} />
+            <Text accessibilityLiveRegion="polite" style={[puzzleText.label, styles.messageCopy]}>{error || announcement}</Text>
+          </View>}
       {done ? <PuzzleButton onPress={finish}>{gameLabels.results}</PuzzleButton> : <View style={styles.bank}>
         <Text style={puzzleText.heading}>{gameLabels.wordBank}</Text>
         <View style={styles.actions}>
@@ -233,13 +236,14 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.65 },
   number: { position: "absolute", top: 1, start: 3, fontSize: 9, color: puzzle.grape, fontWeight: "800" },
   letter: { color: puzzle.ink, fontFamily: fonts.heading },
-  editor: { padding: 13, backgroundColor: puzzle.white, borderRadius: 16, borderColor: puzzle.grape, borderWidth: 1, gap: 8 },
+  editor: { ...surface, padding: 13, gap: 9 },
   input: { borderWidth: 1, borderColor: puzzle.lilac, borderRadius: 9, minHeight: 46, paddingHorizontal: 10, color: puzzle.ink, fontSize: 18, fontWeight: "800", backgroundColor: puzzle.paper },
   inputError: { borderColor: puzzle.error, backgroundColor: puzzle.blush },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  message: { padding: 10, borderRadius: 10, fontWeight: "700" },
-  error: { color: puzzle.error, backgroundColor: puzzle.blush },
-  success: { color: puzzle.success, backgroundColor: puzzle.mint },
+  message: { padding: 10, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+  messageCopy: { flex: 1 },
+  error: { backgroundColor: puzzle.blush },
+  success: { backgroundColor: puzzle.mint },
   bank: { backgroundColor: puzzle.white, borderRadius: 13, borderWidth: 1, borderColor: puzzle.lilac, borderLeftWidth: 4, borderLeftColor: puzzle.sunshine, padding: 12, gap: 8 },
   chip: { backgroundColor: puzzle.paper, borderRadius: 9, minHeight: 44, paddingHorizontal: 10, justifyContent: "center" },
   clues: { gap: 6 },

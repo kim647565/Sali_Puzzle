@@ -8,7 +8,7 @@ import { difficultyLabels, isLevelUnlocked, levels } from "../src/data/levels";
 import { lessonCatalog } from "../src/data/lessonDocument";
 import { loadOpenRounds } from "../src/database";
 import { useAppStore } from "../src/store";
-import { fonts } from "../src/theme";
+import { colors, fonts, surface } from "../src/theme";
 
 export default function Levels() {
   const { browse } = useLocalSearchParams<{ browse?: string }>();
@@ -31,7 +31,7 @@ export default function Levels() {
   return (
     <HubScreen active="trail">
       <View style={styles.heading}>
-        <Text accessibilityRole="header" style={puzzleText.title}>{lessons ? "Mga Aralin" : "Mga Antas ng Laro"}</Text>
+        <Text accessibilityRole="header" style={puzzleText.title}>{lessons ? "Mga Aralin" : "Landas ng mga Antas"}</Text>
         {!lessons && <PuzzleProgress count={completedCount} total={levels.length} label="natapos na antas" />}
       </View>
       <View style={styles.modePicker}>
@@ -44,7 +44,7 @@ export default function Levels() {
           <HubLink key={id} icon={id === "sanggunian" ? "list-outline" : "book-outline"} label={lesson.title}
             onPress={() => router.push(`/aralin/${id}`)} />
         ))}
-      </View> : <View>
+      </View> : <View style={styles.path}>
         {levels.map((level, index) => {
           const record = progress[level.id];
           const unlocked = isLevelUnlocked(level, progress);
@@ -71,18 +71,22 @@ export default function Levels() {
               <View style={styles.rail}>
                 {index > 0 && <View style={[styles.connector, styles.incoming, previousComplete && styles.connectorComplete]} />}
                 {index < levels.length - 1 && <View style={[styles.connector, styles.outgoing, completed && styles.connectorComplete]} />}
-                <View style={[styles.node, current && styles.nodeCurrent, completed && styles.nodeComplete]}>
+                <View style={[styles.node, index % 2 === 1 && styles.nodeOffset, current && styles.nodeCurrent, completed && styles.nodeComplete]}>
                   <Ionicons name={!unlocked ? "lock-closed" : ongoing ? "play" : completed ? "checkmark" : "flag"}
-                    size={21} color={puzzle.grape} />
+                    size={current ? 27 : 21} color={current ? puzzle.ink : puzzle.grape} />
                 </View>
               </View>
               <View style={[styles.stopCopy, current && styles.currentCopy]}>
                 <Text style={styles.metadata}>Antas {level.number} / {difficultyLabels[level.difficulty]}</Text>
                 <Text style={styles.levelTitle}>{level.title}</Text>
-                <Text style={styles.status}>{current && !ongoing ? action : status}</Text>
-                {completed && <Text style={styles.status}>Pinakamataas na puntos: {record.bestScore}</Text>}
+                {completed ? <View style={styles.replay}>
+                  <View style={styles.stars}>
+                    {[1, 2, 3].map((star) => <Ionicons key={star} name={star <= record.stars ? "star" : "star-outline"}
+                      size={16} color={star <= record.stars ? colors.yellowEdge : colors.muted} />)}
+                  </View>
+                  <Text style={styles.status}>{record.bestScore} puntos</Text>
+                </View> : <Text style={[styles.status, current && styles.action]}>{current ? action : status}</Text>}
               </View>
-              {unlocked && <Ionicons name="chevron-forward" size={18} color={puzzle.grape} style={styles.chevron} />}
             </Pressable>
           );
         })}
@@ -109,28 +113,32 @@ function TrailMode({ label, active, onPress }: { label: string; active: boolean;
 }
 
 const styles = StyleSheet.create({
-  heading: { gap: 12 },
+  heading: { backgroundColor: puzzle.mint, borderRadius: 22, borderBottomWidth: 5, borderBottomColor: colors.leafEdge, padding: 16, gap: 12 },
   modePicker: { flexDirection: "row", backgroundColor: puzzle.lilac, borderRadius: 15, padding: 4, gap: 4 },
   mode: { flex: 1, minHeight: 44, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
   modeActive: { backgroundColor: puzzle.grape },
   modeFocused: { borderColor: puzzle.ink },
   modeLabel: { color: puzzle.grape, fontFamily: fonts.button, fontSize: 15 },
   modeLabelActive: { color: puzzle.white },
-  stop: { minHeight: 91, flexDirection: "row", alignItems: "center", gap: 12, paddingRight: 10, borderRadius: 15 },
+  path: { paddingEnd: 3 },
+  stop: { minHeight: 92, flexDirection: "row", alignItems: "center", gap: 7, borderRadius: 15 },
   focusedStop: { outlineWidth: 2, outlineColor: puzzle.grape, outlineStyle: "solid" },
   pressed: { opacity: 0.72 },
-  rail: { width: 58, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
-  connector: { position: "absolute", width: 4, left: 27, backgroundColor: puzzle.lilac },
-  connectorComplete: { backgroundColor: puzzle.grape },
+  rail: { width: 76, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
+  connector: { position: "absolute", width: 6, alignSelf: "center", backgroundColor: puzzle.lilac },
+  connectorComplete: { backgroundColor: colors.leafEdge },
   incoming: { top: 0, bottom: "50%" },
   outgoing: { top: "50%", bottom: 0 },
-  node: { width: 47, height: 45, borderRadius: 14, backgroundColor: puzzle.lilac, alignItems: "center", justifyContent: "center", borderBottomWidth: 4, borderBottomColor: puzzle.white },
-  nodeCurrent: { width: 54, height: 51, backgroundColor: puzzle.sunshine, borderBottomColor: puzzle.grape },
-  nodeComplete: { backgroundColor: puzzle.mint, borderBottomColor: puzzle.success },
-  stopCopy: { flex: 1, paddingVertical: 11, borderBottomColor: puzzle.lilac, borderBottomWidth: 1, gap: 1 },
-  currentCopy: { paddingLeft: 11, backgroundColor: puzzle.white, borderRadius: 12, borderBottomWidth: 0 },
+  node: { width: 52, height: 49, borderRadius: 18, backgroundColor: puzzle.lilac, alignItems: "center", justifyContent: "center", borderBottomWidth: 5, borderBottomColor: colors.edge, transform: [{ translateX: -5 }] },
+  nodeOffset: { transform: [{ translateX: 5 }] },
+  nodeCurrent: { width: 60, height: 57, backgroundColor: puzzle.sunshine, borderBottomColor: colors.yellowEdge },
+  nodeComplete: { backgroundColor: puzzle.mint, borderBottomColor: colors.leafEdge },
+  stopCopy: { flex: 1, paddingVertical: 11, paddingHorizontal: 11, gap: 2 },
+  currentCopy: { ...surface, backgroundColor: puzzle.white, borderColor: puzzle.sunshine, borderBottomColor: colors.yellowEdge },
   metadata: { fontFamily: fonts.body, fontSize: 13, color: puzzle.grape },
   levelTitle: { color: puzzle.ink, fontFamily: fonts.heading, fontSize: 16 },
   status: { color: puzzle.ink, fontFamily: fonts.body, fontSize: 14 },
-  chevron: { marginLeft: -2 },
+  action: { color: puzzle.grape, fontFamily: fonts.button },
+  replay: { flexDirection: "row", flexWrap: "wrap", columnGap: 8, alignItems: "center" },
+  stars: { flexDirection: "row", gap: 2 },
 });

@@ -17,6 +17,10 @@ For a phone, run `npm run start` and scan the new Expo Go QR code with the phone
 
 Use **View records** in the app to export a player's attempt history as a CSV through Android’s share sheet. Each valid straight-line Word Hunt submission and each fully filled crossword submission counts toward accuracy. Hints, incomplete entries, and duplicate discoveries leave accuracy unchanged.
 
+Sa unang screen, maaaring gumawa ng isang profile ng **Guro** para sa aparatong ginagamit ng klase. Sa **Talaan ng Guro**, makikita ang buod ng klase, puntos at gabay sa bawat mag-aaral, at natapos na laro sa Talasalitaan. Piliin ang **I-download ang Tala ng Klase**, o buksan ang tala ng isang mag-aaral at piliin ang **I-download ang Tala ng Mag-aaral**. Pumili ng folder para i-save ang CSV.
+
+Bawat **Mag-aaral** ay pumapasok gamit ang palayaw at anim na numerong PIN. Sa pinagsasaluhang aparato, unahing i-set up ang profile ng Guro para makapagtakda ng PIN para sa mga lumang profile. Maaaring piliin at ulitin ang bawat laro sa **Talasalitaan** sa anumang pagkakasunod-sunod.
+
 For an installable APK, run `npx eas-cli build --platform android --profile preview`. Use `--profile production` for a Play Store app bundle. To build on a configured Android workstation, run `npx expo run:android --variant release` with the Android SDK required by Expo SDK 58. Test offline behavior using a standalone Android build in airplane mode. [Build APKs for Android emulators and devices](https://docs.expo.dev/build-reference/apk/)
 
 ## ROLE AND OBJECTIVE

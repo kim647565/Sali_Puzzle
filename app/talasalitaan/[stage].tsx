@@ -13,25 +13,22 @@ export default function VocabularyActivity() {
   const { stage: param } = useLocalSearchParams<{ stage: string }>();
   const ready = useAppStore((state) => state.ready);
   const player = useAppStore((state) => state.player);
-  const completed = useAppStore((state) => state.vocabularyProgress);
   const stage = Number(param);
   const info = vocabularyStages[stage - 1];
   const Activity = activities[stage - 1];
-  const last = stage === activities.length;
 
   if (!ready) return <Screen><Text>Binubuksan ang gawain…</Text></Screen>;
   if (!player) return <Redirect href="/login" />;
-  if (!info || !Activity || stage > completed + 1) return <Redirect href="/talasalitaan" />;
+  if (!info || !Activity) return <Redirect href="/talasalitaan" />;
 
   function finish() {
     if (!useAppStore.getState().completeVocabularyStage(stage)) return;
-    if (last) router.dismissTo("/talasalitaan");
-    else router.replace(`/talasalitaan/${stage + 1}`);
+    router.dismissTo("/talasalitaan");
   }
 
   return <Screen key={`${player.id}:${stage}`} background={puzzle.paper}>
-    <ScreenHeader title={info.title} subtitle={`Gawain ${stage} sa ${activities.length}`}
+    <ScreenHeader title={info.title} subtitle={info.detail}
       backLabel="Bumalik sa Talasalitaan" back={() => router.dismissTo("/talasalitaan")} />
-    <Activity onComplete={finish} completeLabel={last ? "Tapusin ang mga Gawain" : stage === 1 ? "Nabigkas Ko Na · Susunod na Gawain" : "Susunod na Gawain"} />
+    <Activity onComplete={finish} completeLabel={stage === 1 ? "Nabigkas Ko Na" : "Tapusin ang Laro"} />
   </Screen>;
 }

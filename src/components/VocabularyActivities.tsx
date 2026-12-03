@@ -1,14 +1,23 @@
 import * as Speech from "expo-speech";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { gameLabels } from "../data/gameGuide";
 import { contextRounds, pronunciation, synonymHunts, vocabularyClues } from "../data/vocabularyActivities";
 import { clueCells, clueId, crosswordGrid, writeClue, type Clue } from "../engines/crossword";
 import { sameCell, selectionToWord, type Cell } from "../engines/wordHunt";
-import { readingFont } from "../theme";
+import { colors, readingFont, surface } from "../theme";
 import { PuzzleButton, PuzzleProgress, puzzle, puzzleText } from "./PuzzleScreen";
 
 type ActivityProps = { onComplete: () => void; completeLabel: string };
+
+function AnswerNotice({ message, tone }: { message: string; tone: "correct" | "wrong" | "guide" }) {
+  return <View style={[styles.notice, tone === "correct" && styles.found, tone === "wrong" && styles.incorrect]}>
+    <Ionicons accessible={false} name={tone === "correct" ? "checkmark-circle" : tone === "wrong" ? "alert-circle" : "information-circle-outline"}
+      color={tone === "wrong" ? puzzle.error : puzzle.grape} size={22} />
+    <Text accessibilityLiveRegion="polite" style={[puzzleText.label, styles.noticeCopy]}>{message}</Text>
+  </View>;
+}
 
 export function Pronunciation({ onComplete, completeLabel }: ActivityProps) {
   const [index, setIndex] = useState(0);
@@ -60,7 +69,7 @@ export function Pronunciation({ onComplete, completeLabel }: ActivityProps) {
         <Text style={puzzleText.heading}>{syllables}</Text>
       </View>
       <PuzzleButton onPress={() => void listen()}>Pakinggan ang Pagbigkas</PuzzleButton>
-      {feedback !== "" && <Text accessibilityLiveRegion="polite" style={puzzleText.body}>{feedback}</Text>}
+      {feedback !== "" && <AnswerNotice message={feedback} tone="guide" />}
     </View>
     <PuzzleButton quiet onPress={() => {
       if (last) onComplete();
@@ -80,7 +89,7 @@ export function DefinitionCrossword({ onComplete, completeLabel }: ActivityProps
   const [letters, setLetters] = useState<Record<string, string>>({});
   const [answer, setAnswer] = useState("");
   const [solved, setSolved] = useState<string[]>([]);
-  const [feedback, setFeedback] = useState("");
+  const [feedback, setFeedback] = useState<{ message: string; tone: "correct" | "wrong" | "guide" }>();
   const locked = new Set(Object.keys(letters));
   const preview = writeClue(current, answer, letters, locked);
   const selected = new Set(clueCells(current).map(({ key }) => key));
@@ -89,16 +98,16 @@ export function DefinitionCrossword({ onComplete, completeLabel }: ActivityProps
   function choose(clue: Clue) {
     setCurrent(clue);
     setAnswer("");
-    setFeedback("");
+    setFeedback(undefined);
   }
 
   function check() {
     if (answer.length !== current.answer.length) {
-      setFeedback("Punan muna ang lahat ng titik.");
+      setFeedback({ message: "Punan muna ang lahat ng titik.", tone: "guide" });
       return;
     }
     if (answer !== current.answer) {
-      setFeedback(`${gameLabels.retry} Balikan ang depinisyon.`);
+      setFeedback({ message: `${gameLabels.retry} Balikan ang depinisyon.`, tone: "wrong" });
       return;
     }
     const nextSolved = [...solved, clueId(current)];
@@ -106,7 +115,7 @@ export function DefinitionCrossword({ onComplete, completeLabel }: ActivityProps
     setSolved(nextSolved);
     const next = vocabularyClues.find((clue) => !nextSolved.includes(clueId(clue)));
     if (next) choose(next);
-    setFeedback("Tama ang sagot!");
+    setFeedback({ message: "Tama ang sagot!", tone: "correct" });
   }
 
   return <>
@@ -144,12 +153,12 @@ export function DefinitionCrossword({ onComplete, completeLabel }: ActivityProps
         value={answer} maxLength={current.answer.length} returnKeyType="done" onSubmitEditing={check}
         onChangeText={(text) => {
           setAnswer(text.toUpperCase().replace(/[^A-Z]/g, ""));
-          setFeedback("");
+          setFeedback(undefined);
         }}
       />
       <PuzzleButton onPress={check}>{gameLabels.checkAnswer}</PuzzleButton>
     </View>}
-    {feedback !== "" && <Text accessibilityLiveRegion="polite" style={puzzleText.label}>{feedback}</Text>}
+    {feedback && <AnswerNotice {...feedback} />}
     <View style={styles.card}>
       {(["across", "down"] as const).map((direction) => (
         <View key={direction} style={styles.clues}>
@@ -217,7 +226,7 @@ export function SynonymHunt({ onComplete, completeLabel }: ActivityProps) {
       <Text style={puzzleText.body}>Kasalungat na pahiwatig</Text>
       <Text style={puzzleText.label}>{item.antonym}</Text>
     </View>
-    {feedback !== "" && <Text accessibilityLiveRegion="polite" style={puzzleText.label}>{feedback}</Text>}
+    {feedback !== "" && <AnswerNotice message={feedback} tone={found.length > 0 ? "correct" : start ? "guide" : "wrong"} />}
     {found.length > 0 && <PuzzleButton onPress={() => {
       if (last) onComplete();
       else {
@@ -268,8 +277,8 @@ export function ContextWords({ onComplete, completeLabel }: ActivityProps) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 14, backgroundColor: puzzle.white, borderWidth: 1, borderColor: puzzle.lilac, padding: 14, gap: 8 },
-  pronunciation: { borderRadius: 16, backgroundColor: puzzle.white, borderTopWidth: 5, borderColor: puzzle.sunshine, padding: 16, gap: 8 },
+  card: { ...surface, padding: 14, gap: 8 },
+  pronunciation: { ...surface, borderBottomColor: colors.yellowEdge, padding: 16, gap: 8 },
   spokenWord: { fontFamily: readingFont, fontSize: 33, lineHeight: 41, color: puzzle.ink },
   syllables: { backgroundColor: puzzle.paper, borderRadius: 9, padding: 9, marginVertical: 3 },
   board: { width: "100%", alignSelf: "center", maxWidth: 450, gap: 3 },
@@ -285,7 +294,9 @@ const styles = StyleSheet.create({
   incorrect: { backgroundColor: puzzle.blush },
   number: { position: "absolute", left: 3, top: 1, color: puzzle.grape, fontSize: 10 },
   gridLetter: { color: puzzle.ink, fontSize: 15, fontWeight: "700" },
-  input: { ...puzzleText.body, minHeight: 48, padding: 8, borderWidth: 1, borderColor: puzzle.grape, borderRadius: 8 },
+  input: { ...puzzleText.body, minHeight: 49, padding: 9, borderWidth: 2, borderColor: puzzle.lilac, backgroundColor: puzzle.paper, borderRadius: 12 },
+  notice: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 12, backgroundColor: puzzle.lilac },
+  noticeCopy: { flex: 1 },
   clues: { gap: 5 },
   clue: { borderRadius: 8, padding: 9, minHeight: 44, justifyContent: "center" },
   verse: { flexDirection: "row", flexWrap: "wrap", columnGap: 3 },
