@@ -1,3 +1,5 @@
+import { floranteAtLauraStanzas } from "./floranteAtLaura";
+
 type LessonRun = string | { text: string; bold?: boolean; italic?: boolean; url?: string };
 
 export type LessonBlock =
@@ -182,14 +184,16 @@ const documentSections = {
 
 type SectionId = keyof typeof documentSections;
 
+const stanzasPerPage = 8;
+
 export const lessonCatalog = {
   "aralin-1": {
     title: "Aralin 1 - Kahulugan ng Tula",
-    pages: [["kahulugan", "saknong"]],
+    pages: [readLessonSections(["kahulugan", "saknong"])],
   },
   "aralin-2": {
     title: "Aralin 2 - Mga Elemento ng Tula",
-    pages: [
+    pages: ([
       ["elemento", "sukat", "tugma"],
       ["kariktan", "talinghaga"],
       ["pagsusuri"],
@@ -197,13 +201,21 @@ export const lessonCatalog = {
       ["pagsulat"],
       ["rebisyon"],
       ["paalala"],
-    ],
+    ] satisfies SectionId[][]).map(readLessonSections),
+  },
+  "florante-at-laura": {
+    title: "Florante at Laura (Saknong 1–68)",
+    pages: Array.from({ length: Math.ceil(floranteAtLauraStanzas.length / stanzasPerPage) }, (_, page) => {
+      const start = page * stanzasPerPage;
+      return floranteAtLauraStanzas.slice(start, start + stanzasPerPage)
+        .map((stanza): LessonBlock => ({ kind: "paragraph", runs: [stanza] }));
+    }),
   },
   sanggunian: {
     title: "V. Mga Sanggunian",
-    pages: [["sanggunian"]],
+    pages: [readLessonSections(["sanggunian"])],
   },
-} satisfies Record<string, { title: string; pages: SectionId[][] }>;
+} satisfies Record<string, { title: string; pages: LessonBlock[][] }>;
 
 export const levelReading: Record<string, { lessonId: keyof typeof lessonCatalog; sections: SectionId[] }> = {
   "tula-kahulugan": { lessonId: "aralin-1", sections: ["kahulugan"] },

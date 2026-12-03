@@ -3,6 +3,7 @@
     "name": "Sali Puzzle",
     "slug": "sali-puzzle",
     "version": "1.0.0",
+    "icon": "./assets/images/app-icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "scheme": "salipuzzle",
@@ -17,12 +18,14 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "android": {
       "package": "com.salipuzzle.app",
       "adaptiveIcon": {
-        "backgroundColor": "#CEE398"
+        "foregroundImage": "./assets/images/app-icon-foreground.png",
+        "backgroundColor": "#0D5354"
       },
       "permissions": [
         "android.permission.MODIFY_AUDIO_SETTINGS"

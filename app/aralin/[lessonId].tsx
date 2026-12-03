@@ -5,7 +5,7 @@ import { LessonContent } from "../../src/components/LessonContent";
 import { PuzzleButton, PuzzleProgress, puzzle, puzzleText } from "../../src/components/PuzzleScreen";
 import { Screen } from "../../src/components/Screen";
 import { ScreenHeader } from "../../src/components/ScreenHeader";
-import { lessonCatalog, readLessonSections } from "../../src/data/lessonDocument";
+import { lessonCatalog } from "../../src/data/lessonDocument";
 
 export default function ReadLesson() {
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
@@ -34,7 +34,7 @@ export default function ReadLesson() {
     </View>}>
       <ScreenHeader title={lesson.title} back={close} />
       {pages > 1 && <PuzzleProgress count={current + 1} total={pages} label="bahagi ng aralin" />}
-      <LessonContent blocks={readLessonSections(lesson.pages[current])} />
+      <LessonContent blocks={lesson.pages[current]} />
     </Screen>
   );
 }

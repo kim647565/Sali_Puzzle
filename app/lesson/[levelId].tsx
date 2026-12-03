@@ -41,6 +41,9 @@ function LessonPages({ level }: { level: Level }) {
     <Text style={puzzleText.caption}>{lessonCatalog[reading.lessonId].title}</Text>
     <PuzzleButton quiet onPress={() => router.push(`/aralin/${reading.lessonId}`)}>Basahin ang Buong Aralin</PuzzleButton>
     <LessonContent blocks={readLessonSections(reading.sections)} />
+    {reading.sections.includes("saknong") && (
+      <PuzzleButton quiet onPress={() => router.push("/aralin/florante-at-laura")}>Basahin ang Saknong 1–68</PuzzleButton>
+    )}
     <Text style={puzzleText.caption}>Makikita ang puntos at gabay pagkatapos sagutan ang Hanap-Salita at Krosword.</Text>
   </Screen>;
 }
