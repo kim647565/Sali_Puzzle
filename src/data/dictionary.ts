@@ -1,0 +1,93 @@
+export type DictionaryEntry = {
+  stanza: number;
+  word: string;
+  context: string;
+  form: string;
+  definition: string;
+  synonym: string;
+  antonym: string;
+};
+
+// Transcribed from the vocabulary tab of APP REQUIREMENTS. Empty cells remain empty.
+const entries: [number, string, string, string, string, string, string][] = [
+  [1, "Mapanglaw", "Nagpapahiwatig ng lungkot", "Pang-uri", "Malungkot; nagdudulot ng kalungkutan.", "Malungkot o malumbay", "Masaya at masigla"],
+  [1, "Febo", "diyos ng araw", "Pangngalang pantangi", "Araw; tawag sa diyos ng araw sa mitolohiyang Romano.", "Araw, haring ng araw", "Kampon ng kadiliman"],
+  [2, "Nakalulunos", "bagay o pangyayari na dapat kahabagan", "Pang-uri", "Nakaaawa; nakahahabag", "Pagka-awa", "Pagkagalak at nakatutuwa."],
+  [4, "Masangsang", "may malakas ngunit hindi masamang amoy", "Pang-uri", "May matapang at hindi kaaya-ayang amoy.", "Mabaho at hindi kaaya-ayang amoy", "Mahalimuyak"],
+  [5, "Kutad", "lupang hindi tinutubuan ng halaman", "Pang-uri", "Walang bunga; tigang o hindi namumunga.", "Tigang na lupa, tuyot na lupain", "Matabang lupa at luntian ang lupa"],
+  [5, "Sipres", "maliliit na saping-saping dahon na may hawig sa kaliskis.", "Pangalang pambalana", "Isang uri ng punong kahoy na karaniwang mataas at tuwid ang mga sanga", "", ""],
+  [6, "Siyerpe", "napakalaki, nakakatakot at mabagsik na ahas.", "Pangalang pambalana", "Ahas o serpiyente.", "Mabangis na uri ng ahas at dambuhala", ""],
+  [7, "Averno", "Daigdig sa ilalim ng lupa o daigdig ng mga patay", "Pangalang pantangi", "Impiyerno o daigdig ng mga patay sa mitolohiyang Romano", "Lugar kung saan matatagpuan ang mga pumanaw", "Langit o paraiso"],
+  [9, "Adonis", "Isang ginoong huwaran ang kisig.", "Pangngalang pantangi", "Binatang kilala sa pambihirang kagandahan sa mitolohiyang Griyego.", "Magandang lalaki", "Hindi kaakit- akit na lalaki"],
+  [10, "Balantok", "Arko o kahawig ng bahaghari", "", "", "Arko", ""],
+  [10, "Sapo", "Mamula-mulang pamahatid pangpakintab ng rabaw ng ginto.", "Pangalan / Pandiwa", "Sinalo o tinanggap; kailangang isaalang-alang ang pariralang pinaggamitan nito.", "Pantakip o pampakinis ng rabaw ng ginto", ""],
+  [13, "Pagkagulaylay", "pamamahinga at pananahimik", "Pangalan", "Pagkagulapay o pagkahandusay.", "Pagpili sa kapayapaan", "Pagiging aktibo"],
+  [17, "Lugami", "Lugmok o bagsak dahil sa dusa at sa masamang kapalaran.", "Pang-uri", "Talunan o nasa kalagayang pagkatalo.", "Nagdurusa", "Matatag, nakatindig at matagumpay"],
+  [18, "Kalis", "inihalintulad sa isang patalim.", "Pangalang pambalana", "Isang uri ng tabak o espada", "Sandata", ""],
+  [23, "Luhog", "tapat na pakiusap o panalangin sa Langit", "Pangalan", "Pakiusap o dalangin.", "Pakiusap, panalangin, pagmamakaawa", "Utos, pagtanggi"],
+  [23, "Alipusta", "pagtrato nang mababa o walang halaga", "Pangalan / Pandiwa", "Pang-iinsulto, paghamak, o paglapastangan.", "Paghamak, pag-alipusta", "Paggalang, pagpaparangal"],
+  [23, "Iling", "paggalaw ng ulo tanda ng pag-ayaw", "Pangalan", "Pag-uga o paggalaw ng ulo bilang pagpapahiwatig ng pagtanggi.", "Pagtanggi, pag-ayaw", "Tango, pagpayag"],
+  [23, "Ipinangunguling", "hindi pagbibigay-pansin o pagbabalewala", "Pandiwa", "Hindi pinakikinggan o ipinagkakait ang pakikinig.", "Isinasa-walang-bahala, itinatanggi", "Pinapakinggan, pinahahalagahan"],
+  [24, "Tatarok", "pag-unawa sa malalim na lihim o plano", "Pandiwa", "Makauunawa o makababatid sa isang bagay.", "Makakaunawa, makakatarok", "Di-makatatarok, di-makauunawa"],
+  [24, "Ninanasa", "bagay na lubos na pinapangarap o hinahangad", "Pandiwa", "Ninanais o hinahangad.", "Ninanais, pinapangarap", "Kinamumuhian, ayaw"],
+  [25, "Mangangapit", "paghingi ng saklolo o kakapitan sa oras ng gipit", "Pandiwa", "Kakapit o hihingi ng saklolo.", "Kakapit, hihingi ng saklolo", "Lalayo, bibitiw"],
+  [25, "Malumbay", "kalagayan ng pagkakaroon ng matinding kalungkutan", "Pang-uri", "Malungkot o mapanglaw.", "Malungkot, dalamhati", "Masaya, masigla"],
+  [26, "Mababata", "kakayahang magtiis ng dusa o hirap", "Pandiwa", "Matitiis o makakayanan ang hirap.", "Makakaya, matitiis", "Di-matitiis, susuko"],
+  [26, "Isagi", "pagpapaalala nang bahagya sa damdamin", "Pandiwa", "Ipahiwatig o ipaabot sa damdamin.", "Ipaalaala, ipadama", "Kalimutan, ibaon sa limot"],
+  [27, "Hinagpis", "matinding dusa o kalungkutan sa dibdib", "Pangalan", "Matinding kalungkutan o dalamhati.", "Kalungkutan, dalamhati", "Kagalakan, ligaya"],
+  [27, "Naabang", "lagay ng pagiging api o nanlupaypay", "Pang-uri", "Inaapi o nasa kalagayang kaawa-awa.", "Naaping, nanlupaypay", "Dakila, naparangalan"],
+  [28, "Gunamgunam", "munting pag-alala o pag-iisip sa minamahal", "Pangalan", "Pag-iisip o pagbubulay-bulay.", "Isip, alaala, pagninilay", "Paglimot, kawalan ng isip"],
+  [28, "Dalita", "estado ng matinding hirap o pagdurusa", "Pangalan", "Matinding kahirapan o paghihirap.", "Hirap, pagdurusa", "Ginhawa, kasaganaan"],
+  [28, "Lilo", "taong walang katapatan o traidor", "Pangalan", "Taong taksil o walang katapatan.", "Taksil, traidor", "Tapat, makatotohanan"],
+  [29, "Sula", "palamuti o hiyas na nagbibigay ng liwanag at saya", "Pangalan", "Isang salitang patula na tumutukoy sa minamahal o irog sa konteksto ng taludtod.", "Hiyas, minamahal", "Basura, walang halaga"],
+  [30, "Apuhapin", "paghahanap sa alaala o sa sariling isip", "Pandiwa", "Hanapin o halughugin sa isip o alaala.", "Hanapin sa pag-iisip, alalahanin", "Kalimutan"],
+  [30, "Suyuan", "palitan ng pagmamahal at lambingan", "Pangalan", "Palitan ng pagmamahal at lambingan.", "Pagmamahalan, lambingan", "Pag-aaway, pag-aawayan"],
+  [30, "Hapis", "matinding kalungkutan na nagdudulot ng iyak", "Pangalan", "Matinding kalungkutan o dalamhati.", "Kalungkutan, dalamhati", "Tuwa, galak"],
+  [31, "Sawi", "kawalan ng suwerte o kapalaran sa pag-ibig", "Pang-uri", "Bigo o hindi pinalad sa buhay o pag-ibig.", "Bigo, minalas", "Mapalad, matagumpay"],
+  [31, "Kandungan", "piling o piling ng nagmamahal", "Pangalan", "Piling o kandungan ng isang tao.", "Piling, kandungan", "Pagkalayo, kawalan"],
+  [32, "Sinapupunan", "piling o kandungan ng ibang tao", "Pangalan", "Bahagi ng katawan ng babae kung saan lumalaki ang sanggol.", "Piling, kandungan", "Pagkalayo, kawalan"],
+  [32, "Bangis", "matinding bagsik at kalupitan", "Pangalan", "Kabagsikan, kalupitan o matinding kara", "Bagsik, kalupitan", "Bait, kabaitan"],
+  [33, "Dahas", "paggamit ng marahas o malakas na pwersa", "Pangalan", "Marahas na puwersa o karahasan.", "Lakas, bagsik, karahasan", "Hinahon, kabaitan"],
+  [33, "Nalungayngay", "pagbagsak ng ulo dahil sa labis na panghihina", "Pandiwa", "Bumagsak o yumuko dahil sa panghihina.", "Napayukayok, nahulog ang ulo", "Nakatayo nang tuwid"],
+  [33, "Bumalisbis", "mabilis na pag-agos ng luha", "Pandiwa", "Mabilis na dumaloy o umagos.", "Umagos, dumaloy", "Tumigil, natuyo"],
+  [34, "Kapighatian", "matinding dusa at pait sa puso", "Pangalan", "Matinding paghihirap, dalamhati o kal", "Matinding dusa, kalungkutan", "Kasiyahan, kagalakan"],
+  [34, "Panibugho", "pagdaramdam dahil sa selos", "Pangalan", "Selos o matinding pagdaramdam dahil sa pag-ibig.", "Pagseselos, inggit", "Tiwala, kapanatagan"],
+  [35, "Magmamahabagin", "katangian ng pagkakaroon ng awa", "Pandiwa", "Magkakaroon ng awa o habag sa kapwa", "Maawain, nakikiramay", "Walang awa, walang pakiramdam"],
+  [37, "Panambitan", "pananalangin na may kasamang pagdaing at pag-iyak", "Pangalan", "Panalangin o pagdaing na may kasamang paghihinagpis.", "Pananalangin na may daing", "Pasasalamat, pagpupuri"],
+  [37, "Mahimasmasan", "pagbabalik ng malay-tao", "Pandiwa", "Magkamalay o muling magkaroon ng malay.", "Magising ang isip, magkamalay", "Mawalang-malay, mahimatay"],
+  [38, "Alingawngaw", "paulit-ulit na tunog na bumabalik sa gubat", "Pangalan", "Tunog na paulit-ulit na bumabalik.", "Ganting-tunog, alingawngaw", "Katahimikan, kawalan ng tunog"],
+  [39, "Isinuyo", "pag-aalay ng pag-ibig sa iba", "Pandiwa", "Ipinagkaloob o inialay ang pagmamahal.", "Ipinagkaloob ang pag-ibig", "Ipinagkait, itinanggi"],
+  [39, "Pinagliluhan", "pagtrato nang may pagtataksil", "Pandiwa", "", "Pinagtaksilan, trinaydor", "Pinagtapatan, iningatan"],
+  [40, "Masasapit", "kapalaran o matinding kapahamakang mararanasan", "Pandiwa", "Pinagtaksilan o niloko.", "Mangyayari, mararanasan", "Maiiwasan, maiilagan"],
+  [41, "Kariktan", "angkin at matinding kagandahan", "Pangalan", "Kagandahan o kaakit-akit na anyo.", "Kagandahan, rikit", "Pangit, kapangitan"],
+  [41, "Kapilas", "piraso o bahagi ng kabuoan", "Pangalan", "Bahagi o kaparehong bahagi ng isang kabuo", "Bahagi, piraso", "Buo, kabuoan"],
+  [42, "Hilahil", "lahat ng uri ng dusa at sakit", "Pangalan", "Matinding paghihirap, dalamhati o suliranin", "Dusa, hirap, kalungkutan", "Ginhawa, saya"],
+  [43, "Manggubat", "pagpunta sa digmaan upang makipaglaban", "Pandiwa", "Makipaglaban o magtungo sa digmaan.", "Makipagdigma, makipaglaban", "Makipagkasundo"],
+  [43, "Syudad", "lungsod o kabayanan", "Pangalan", "Lungsod o kabayanan.", "Lungsod, reyno", "Bukid, nayon"],
+  [43, "Nanalong", "pagpumatak ng luha mula sa mata", "Pandiwa", "Pumatak o dumaloy ang luha.", "Pumatak, umagos", "Tumigil, natuyo"],
+  [44, "Plumahe", "palamuting balahibo ng ibon sa korona o hiyasan ng ulo", "Pangalan", "Palamuting yari sa balahibo ng ibon.", "Balahibo sa korona/palamuti", "Kawalan ng palamuti"],
+  [44, "Korales", "kulay rosas o pula na hiyas", "Pangalan", "Pulang o kulay-rosas na hiyas na nagmumula sa mga organismo sa dagat.", "Rosas o pulang hiyas", "Madilim na kulay"],
+  [45, "Naghihimutok", "paglalabas ng sama ng loob at dusa", "Pandiwa", "Naglalabas ng sama ng loob, daing o paghihinagpis.", "Nagdadalamhati, nagrereklamo", "Nagpapasalamat, masaya"],
+  [45, "Pakikihamok", "pakikipaglaban sa kalaban sa gitna ng digmaan", "Pangalan", "Pakikipaglaban o pakikipagtunggali.", "Pakikipaglaban, pakikipag-away", "Pakikipag-ayos, kapayapaan"],
+  [47, "Karalitaan", "kalungkutan, paghihirap, o labis na kasawian sa buhay", "Pangalan", "Pagiging kapos sa buhay o labis na pangangailangan.", "Kahirapan o dukha", "Kasaganaan / Kayamanan"],
+  [48, "Hilahil", "Pasakit o mabigat na suliranin sa buhay.", "Pangngalan", "Hirap na nararanasan ng mga tao.", "Pagdurusa", "Kaligayahan / Kaginhawaan"],
+  [50, "Namamanglaw", "Nakararamdam ng lungkot.", "Pandiwa", "Pangungulila nang labis.", "Pangungulila / Pagkalungkot", "Nagsasaya / Nagagalak"],
+  [53, "Panimdim", "Matinding pag-aalala.", "Pangngalan", "Malalim na pag-iisip na nagdudulot ng pangamba.", "Labis na pag-aalala", "Kapanatagan"],
+  [55, "Dongan", "Daluyan ng tubig.", "Pangngalan", "Sinasadsaran o dinadaluyan ng tubig.", "Agusan ng ilog", "Laot / Gitna ng tubig"],
+  [56, "Tabsing", "Tubig na maalat na mula sa dagat.", "Pangngalan", "Lasa o katangian ng isang tubig alat.", "Tubig alat", "Tabang"],
+  [57, "Nagtatanaw-mata", "Nagkakatinginan", "Pandiwa", "Nagpapalitan ng tingin o sulyap.", "Pagpapalitan ng tingin", "Pag-iwas sa tingin"],
+  [58, "Taghoy", "Pag-iyak dahil sa matinding sakit.", "Pandiwa", "Labis na pagdurusa.", "Pagdaing / Pagkalungkot", "Pagdiriwang"],
+  [59, "Nahan", "Saan naroroon.", "Panghalip Pananong", "Salitang ginagamit upang makapagtanong.", "Nasaan (sinaunang salita)", "Narito / Nariyan"],
+  [60, "Natikil", "Naputol o nawalan ng hininga.", "Pandiwa", "Pagpanaw ng isang tao.", "Nabawian ng buhay", "Nabuhay / Nadugtungan"],
+  [61, "Naaba", "Nakaranas ng pagmamalupit.", "Pang-uri", "Kalagayan ng taong naapi.", "Naapi / Minaliit", "Dinakila"],
+  [62, "Umid", "Hindi makapagsalita o nawalan ng imik.", "Pang-uri", "Paglalarawan sa taong walang kibo o walang imik.", "Hindi makapagsalita", "Madaldal"],
+  [63, "Kutad", "Walang sapat na karanasan o kaalaman.", "Pang-uri", "Tumutukoy sa isip na hindi pa gaanong bihasa.", "Kulang sa hasa / Kulang sa gulang", "Hinog / Bihasa"],
+  [64, "Himutok", "Malalaim na buntong-hininga na may kasamang hinanakit.", "Pangngalan", "Isang daing na nagpapahayag ng matinding sama ng loob.", "Hinagpis / Daing", "Galak"],
+  [65, "Imbi", "Mababa ang pagkatao.", "Pang-uri", "Paglalarawan sa taong walang dangal.", "Mababa ang uri", "Marangal"],
+  [67, "Ipamintakasi", "Hilingin o ipagdasal sa Diyos.", "Pandiwa", "Isang taimtim na paghingi at pananalangin.", "Idalangin", "Isumpa / Pabayaan"],
+  [68, "Tumarok", "Marunong umunawa.", "Pandiwa", "Pagiging maalam sa isang malalim na bagay.", "Marunong umintindi", "Hindi maka-unawa"],
+];
+
+export const dictionary: DictionaryEntry[] = entries.map(([stanza, word, context, form, definition, synonym, antonym]) =>
+  ({ stanza, word, context, form, definition, synonym, antonym })
+);

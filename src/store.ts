@@ -1,11 +1,12 @@
 import { create } from "zustand";
 import { Progress } from "./types";
-import { abandonRound, clearProgress, loadOpenRounds, loadPlayers, loadPreferences, loadProgress, savePlayer, savePreferences, saveRound, touchPlayer } from "./database";
+import { abandonRound, clearProgress, loadOpenRounds, loadPlayers, loadPreferences, loadProgress, loadVocabularyProgress, savePlayer, savePreferences, saveRound, saveVocabularyProgress, touchPlayer } from "./database";
 import { getLevel, isLevelUnlocked } from "./data/levels";
 import { Cell, selectionToWord } from "./engines/wordHunt";
 import { AnswerLog, Round, scoreRound } from "./engines/round";
 import { clueId, writeClue } from "./engines/crossword";
 import { defaultPreferences, Preferences } from "./preferences";
+import { vocabularyStages } from "./data/vocabularyActivities";
 
 type Player = { id: string; nickname: string };
 type AppState = {
@@ -13,6 +14,7 @@ type AppState = {
   ready: boolean;
   players: Player[];
   progress: Progress;
+  vocabularyProgress: number;
   preferences: Preferences;
   round: Round | null;
   clockAt: number | null;
@@ -30,12 +32,14 @@ type AppState = {
   finishRound: (levelId: string) => boolean;
   resetRound: () => void;
   resetProgress: () => void;
+  completeVocabularyStage: (stage: number) => boolean;
 };
 
 function playerData(player: Player | null) {
   return {
     player,
     progress: player ? loadProgress(player.id) : {},
+    vocabularyProgress: player ? loadVocabularyProgress(player.id) : 0,
     preferences: player ? loadPreferences(player.id) : defaultPreferences,
     round: player ? loadOpenRounds(player.id)[0] ?? null : null,
     clockAt: null,
@@ -56,7 +60,7 @@ export const useAppStore = create<AppState>((set, get) => {
   }
 
   return {
-    player: null, ready: false, players: [], progress: {}, preferences: defaultPreferences, round: null, clockAt: null,
+    player: null, ready: false, players: [], progress: {}, vocabularyProgress: 0, preferences: defaultPreferences, round: null, clockAt: null,
     setPlayer: (player) => {
       get().setClockRunning(false);
       touchPlayer(player.id);
@@ -165,7 +169,16 @@ export const useAppStore = create<AppState>((set, get) => {
     resetProgress: () => {
       const player = get().player;
       if (player) clearProgress(player.id);
-      set({ progress: {}, round: null, clockAt: null });
+      set({ progress: {}, vocabularyProgress: 0, round: null, clockAt: null });
+    },
+    completeVocabularyStage: (stage) => {
+      const { player, vocabularyProgress } = get();
+      if (!player || !Number.isInteger(stage) || stage < 1 || stage > vocabularyStages.length || stage > vocabularyProgress + 1) return false;
+      if (stage > vocabularyProgress) {
+        saveVocabularyProgress(player.id, stage);
+        set({ vocabularyProgress: stage });
+      }
+      return true;
     },
   };
 });

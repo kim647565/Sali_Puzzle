@@ -31,6 +31,23 @@ export function formatDuration(seconds: number) {
 
 export type AnswerLog = { stage: "word-hunt" | "crossword"; answer: string; correct: boolean };
 
+export type PuzzleMistakes = { wordHunt: number; crossword: number };
+
+export function roundFeedback(round: Pick<Round, "wrong" | "hints">, mistakes: PuzzleMistakes) {
+  if (round.wrong === 0) {
+    return round.hints > 0
+      ? "Tama ang lahat ng sagot mo. Sa susunod mong laro, subukan munang alalahanin ang salita bago gumamit ng pahiwatig."
+      : "Tama ang lahat ng sagot mo. Subukang ipaliwanag ang kahulugan ng bawat salitang natutuhan mo sa sarili mong pananalita.";
+  }
+  if (mistakes.wordHunt + mistakes.crossword !== round.wrong || mistakes.wordHunt === mistakes.crossword) {
+    return "Balikan ang baybay at kahulugan ng mahahalagang salita sa aralin. Pagkatapos, subukang laruin muli ang antas.";
+  }
+  if (mistakes.wordHunt > mistakes.crossword) {
+    return "Sa Hanap-Salita, basahin muna ang buong salita. Sundan ang mga titik sa isang tuwid na linya at suriin ang baybay bago pumili.";
+  }
+  return "Sa Krosword, basahin muli ang pahiwatig. Ihambing ito sa kahulugan ng mga salita sa aralin at suriin ang mga titik sa pinagtagpuan.";
+}
+
 export type Attempt = {
   id: string;
   levelId: string;

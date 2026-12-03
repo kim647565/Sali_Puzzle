@@ -1,7 +1,7 @@
 const { levels } = require("../src/data/levels");
 const { crosswordGrid, clueCells, writeClue } = require("../src/engines/crossword");
 const { findWordStart, generateGrid, selectionToWord } = require("../src/engines/wordHunt");
-const { scoreRound } = require("../src/engines/round");
+const { roundFeedback, scoreRound } = require("../src/engines/round");
 
 test.each(levels.map((level) => [level.id, level]))("valid word hunt and connected crossword for %s", (_, level) => {
   const size = { Easy: 5, Medium: 8, Hard: 12 }[level.difficulty];
@@ -56,4 +56,15 @@ test.each([[0, 3, 100], [1, 2, 600 / 7], [2, 2, 75], [3, 1, 600 / 9]])("score an
   expect(result.score).toBe(600);
   expect(result.stars).toBe(stars);
   expect(result.accuracy).toBeCloseTo(accuracy);
+});
+
+test.each([
+  [0, 0, 0, 0, "sarili mong pananalita"],
+  [0, 1, 0, 0, "bago gumamit ng pahiwatig"],
+  [2, 0, 2, 0, "Sa Hanap-Salita"],
+  [2, 0, 0, 2, "Sa Krosword"],
+  [2, 0, 1, 1, "Balikan ang baybay"],
+  [2, 0, 1, 0, "Balikan ang baybay"],
+])("gives advice for %i wrong answers and %i hints (Hanap-Salita %i, Krosword %i)", (wrong, hints, wordHunt, crossword, advice) => {
+  expect(roundFeedback({ wrong, hints }, { wordHunt, crossword })).toContain(advice);
 });

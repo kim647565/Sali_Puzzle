@@ -6,7 +6,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { HubScreen } from "../src/components/HubScreen";
 import { PuzzleButton, puzzle, puzzleText } from "../src/components/PuzzleScreen";
+import { gameLabels } from "../src/data/gameGuide";
 import { getLevel, isLevelUnlocked, legacyLevelTitles, levels } from "../src/data/levels";
+import { vocabularyStages } from "../src/data/vocabularyActivities";
 import { loadAttempts, loadEarnedPoints } from "../src/database";
 import { attemptStatusLabels, recordsCsv } from "../src/engines/recordsCsv";
 import { Attempt, formatDuration } from "../src/engines/round";
@@ -18,13 +20,14 @@ const statuses = {
   IN_PROGRESS: { icon: "time-outline", color: puzzle.ink, tint: puzzle.sunshine },
   ABANDONED: { icon: "refresh", color: puzzle.error, tint: puzzle.blush },
 } as const;
-const views = [{ id: "attempts", label: "Mga Paglaro" }, { id: "levels", label: "Bawat Yugto" }] as const;
+const views = [{ id: "attempts", label: "Mga Paglaro" }, { id: "levels", label: "Bawat Antas" }] as const;
 const levelTitle = (id: string) => getLevel(id)?.title ?? legacyLevelTitles[id] ?? "Dating aralin";
 const accuracyText = (accuracy: number | null) => accuracy === null ? "Wala pang datos" : `${Math.round(accuracy)}%`;
 
 export default function Records() {
   const player = useAppStore((state) => state.player);
   const progress = useAppStore((state) => state.progress);
+  const vocabularyProgress = useAppStore((state) => state.vocabularyProgress);
   const [history, setHistory] = useState<{ playerId: string; entries: Attempt[]; earned: number }>();
   const [view, setView] = useState<(typeof views)[number]["id"]>("attempts");
   const [focused, setFocused] = useState<string>();
@@ -37,7 +40,7 @@ export default function Records() {
   }, [player]));
 
   if (!player) return <HubScreen active="records">
-    <Text accessibilityRole="header" style={puzzleText.title}>Mga Tala Mo</Text>
+    <Text accessibilityRole="header" style={puzzleText.title}>{gameLabels.records}</Text>
     <Text style={puzzleText.body}>Pumili ng manlalaro para makita ang kaniyang mga tala.</Text>
     <PuzzleButton onPress={() => router.push("/login")}>Pumili ng Manlalaro</PuzzleButton>
   </HubScreen>;
@@ -89,7 +92,7 @@ export default function Records() {
   return (
     <HubScreen active="records">
       <View style={styles.heading}>
-        <Text accessibilityRole="header" style={puzzleText.title}>Mga Tala Mo</Text>
+        <Text accessibilityRole="header" style={puzzleText.title}>{gameLabels.records}</Text>
         <Text style={puzzleText.body}>{player.nickname}</Text>
       </View>
       {!loaded ? <ActivityIndicator accessibilityLabel="Kinukuha ang mga tala" color={puzzle.grape} /> : <>
@@ -103,19 +106,19 @@ export default function Records() {
               <Ionicons name="trophy" size={29} color={puzzle.ink} />
             </View>
           </View>
-          <View style={styles.segments} accessibilityRole="progressbar" accessibilityLabel="Mga natapos na yugto"
+          <View style={styles.segments} accessibilityRole="progressbar" accessibilityLabel="Mga natapos na antas"
             accessibilityValue={{ min: 0, max: levels.length, now: completed.length }}>
             {levels.map((level) => <View key={level.id} style={[styles.segment, progress[level.id]?.status === "COMPLETED" && styles.segmentComplete]} />)}
           </View>
           <View style={styles.summaryFooter}>
-            <Text style={styles.summaryLabel}>{completed.length} sa {levels.length} yugto ang natapos</Text>
-            <Text style={styles.summaryLabel}>{current ? `Susunod ang Yugto ${current.number}` : "Tapos na ang lahat ng yugto"}</Text>
+            <Text style={styles.summaryLabel}>{completed.length} sa {levels.length} antas ang natapos</Text>
+            <Text style={styles.summaryLabel}>{current ? `Susunod ang Antas ${current.number}` : "Tapos na ang lahat ng antas"}</Text>
           </View>
         </View>
 
         <View style={styles.metrics}>
           {([
-            { label: "Karaniwang % ng tama", value: accuracyText(average), icon: "locate-outline" },
+            { label: gameLabels.accuracy, value: accuracyText(average), icon: "locate-outline" },
             { label: "Oras (minuto:segundo)", value: formatDuration(playtime), icon: "time-outline" },
             { label: "Mga Paglaro", value: attempts.length.toLocaleString(), icon: "layers-outline" },
           ] as const).map(({ label, value, icon }) => (
@@ -125,6 +128,23 @@ export default function Records() {
               <Text style={styles.caption}>{label}</Text>
             </View>
           ))}
+        </View>
+
+        <View style={styles.section}>
+          <Text accessibilityRole="header" style={puzzleText.heading}>Mga Gawain sa Talasalitaan</Text>
+          <Text style={puzzleText.caption}>{vocabularyProgress} sa {vocabularyStages.length} ang natapos</Text>
+          <View style={styles.vocabularyList}>
+            {vocabularyStages.map((stage, index) => {
+              const completedStage = index < vocabularyProgress;
+              return <View key={stage.title} style={styles.vocabularyRow}>
+                <Ionicons name={completedStage ? "checkmark-circle" : "ellipse-outline"}
+                  size={18} color={completedStage ? puzzle.success : puzzle.grape} />
+                <Text style={[puzzleText.label, styles.vocabularyTitle]}>{stage.title}</Text>
+                <Text style={puzzleText.caption}>{completedStage ? "Natapos" : "Hindi pa tapos"}</Text>
+              </View>;
+            })}
+          </View>
+          <PuzzleButton quiet onPress={() => router.push("/talasalitaan")}>Buksan ang Talasalitaan</PuzzleButton>
         </View>
 
         <View style={styles.section}>
@@ -161,7 +181,7 @@ export default function Records() {
                 ) : (
                   chart.length ? chart.map(({ level, best, correct, wrong }) => (
                     <View key={level.id} style={styles.level}>
-                      <Text style={styles.caption}>{getLevel(level.id) ? "Yugto" : "Dating yugto"} {level.number}</Text>
+                      <Text style={styles.caption}>{getLevel(level.id) ? "Antas" : "Dating antas"} {level.number}</Text>
                       <Text style={styles.rowTitle}>{level.title}</Text>
                       {best && <View style={styles.best}>
                         <Ionicons name="star" size={16} color={puzzle.grape} />
@@ -178,7 +198,7 @@ export default function Records() {
                         </View>
                       </>}
                     </View>
-                  )) : <Text style={styles.listMessage}>Maglaro ng isang yugto para makita rito ang puntos.</Text>
+                  )) : <Text style={styles.listMessage}>Maglaro ng isang antas para makita rito ang puntos.</Text>
                 )}
               </View>
             </>
@@ -187,7 +207,7 @@ export default function Records() {
               <View style={styles.emptyIcon}><Ionicons name="journal-outline" size={26} color={puzzle.grape} /></View>
               <Text style={styles.rowTitle}>Wala pang naitalang laro</Text>
               <Text style={puzzleText.body}>Makikita rito ang mga puntos at sagot mo kapag nagsimula ka nang maglaro.</Text>
-              <PuzzleButton onPress={() => router.navigate("/levels?browse=trail")}>Tingnan ang mga Yugto</PuzzleButton>
+              <PuzzleButton onPress={() => router.navigate("/levels?browse=trail")}>Tingnan ang mga Antas</PuzzleButton>
             </View>
           )}
         </View>
@@ -230,7 +250,7 @@ function AttemptRow({ attempt, open, onToggle }: { attempt: Attempt; open: boole
           <Text style={puzzleText.label}>{attempt.wordHuntScore.toLocaleString()} puntos</Text>
         </View>
         <View style={styles.detailRow}>
-          <Text style={puzzleText.body}>Pahalang-Pababa</Text>
+          <Text style={puzzleText.body}>{gameLabels.crossword}</Text>
           <Text style={puzzleText.label}>{attempt.crosswordScore.toLocaleString()} puntos</Text>
         </View>
         <Text style={styles.caption}>{attempt.correct} tama · {attempt.wrong} mali · {attempt.hints} pahiwatig</Text>
@@ -241,6 +261,9 @@ function AttemptRow({ attempt, open, onToggle }: { attempt: Attempt; open: boole
 }
 
 const styles = StyleSheet.create({
+  vocabularyList: { gap: 5 },
+  vocabularyRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, padding: 8, borderRadius: 9, backgroundColor: puzzle.white },
+  vocabularyTitle: { flex: 1, minWidth: 100 },
   heading: { gap: 2 },
   summary: { borderRadius: 23, backgroundColor: puzzle.grape, padding: 17, gap: 10, borderBottomWidth: 5, borderBottomColor: puzzle.ink },
   summaryTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },

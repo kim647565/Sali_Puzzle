@@ -23,7 +23,7 @@ export default function Levels() {
     if (player) setUnfinished({ playerId: player.id, ids: loadOpenRounds(player.id).map((round) => round.levelId) });
   }, [player]));
 
-  if (!ready) return <HubScreen active="trail"><Text style={puzzleText.body}>Binubuksan ang mga yugto…</Text></HubScreen>;
+  if (!ready) return <HubScreen active="trail"><Text style={puzzleText.body}>Binubuksan ang mga antas…</Text></HubScreen>;
   if (!player) return <Redirect href="/login" />;
 
   const completedCount = levels.filter((level) => progress[level.id]?.status === "COMPLETED").length;
@@ -31,11 +31,11 @@ export default function Levels() {
   return (
     <HubScreen active="trail">
       <View style={styles.heading}>
-        <Text accessibilityRole="header" style={puzzleText.title}>{lessons ? "Mga Aralin" : "Mga Yugto ng Laro"}</Text>
-        {!lessons && <PuzzleProgress count={completedCount} total={levels.length} label="natapos na yugto" />}
+        <Text accessibilityRole="header" style={puzzleText.title}>{lessons ? "Mga Aralin" : "Mga Antas ng Laro"}</Text>
+        {!lessons && <PuzzleProgress count={completedCount} total={levels.length} label="natapos na antas" />}
       </View>
       <View style={styles.modePicker}>
-        <TrailMode label="Mga Yugto" active={!lessons} onPress={() => router.setParams({ browse: "trail" })} />
+        <TrailMode label="Mga Antas" active={!lessons} onPress={() => router.setParams({ browse: "trail" })} />
         <TrailMode label="Mga Aralin" active={lessons} onPress={() => router.setParams({ browse: "lessons" })} />
       </View>
 
@@ -52,7 +52,7 @@ export default function Levels() {
           const ongoing = unfinished?.playerId === player.id && unfinished.ids.includes(level.id);
           const current = unlocked && !completed;
           const previousComplete = index > 0 && progress[levels[index - 1].id]?.status === "COMPLETED";
-          const action = ongoing ? "Ituloy ang Yugto" : completed ? "Laruin Muli ang Yugto" : "Simulan ang Aralin";
+          const action = ongoing ? "Ituloy ang Antas" : completed ? "Laruin Muli ang Antas" : "Simulan ang Aralin";
           const status = !unlocked ? "Sarado pa" : ongoing ? "Sinimulan na" : completed ? `${record.stars} sa 3 bituin` : "Handa nang laruin";
 
           return (
@@ -61,7 +61,7 @@ export default function Levels() {
               accessible
               accessibilityRole="button"
               accessibilityState={{ disabled: !unlocked }}
-              accessibilityLabel={`Yugto ${level.number}, ${difficultyLabels[level.difficulty]}, ${level.title}, ${status}${unlocked ? `, ${action}` : ""}`}
+              accessibilityLabel={`Antas ${level.number}, ${difficultyLabels[level.difficulty]}, ${level.title}, ${status}${unlocked ? `, ${action}` : ""}`}
               disabled={!unlocked}
               onPress={() => router.push(`/lesson/${level.id}`)}
               onFocus={() => setFocusedLevel(level.id)}
@@ -77,7 +77,7 @@ export default function Levels() {
                 </View>
               </View>
               <View style={[styles.stopCopy, current && styles.currentCopy]}>
-                <Text style={styles.metadata}>Yugto {level.number} / {difficultyLabels[level.difficulty]}</Text>
+                <Text style={styles.metadata}>Antas {level.number} / {difficultyLabels[level.difficulty]}</Text>
                 <Text style={styles.levelTitle}>{level.title}</Text>
                 <Text style={styles.status}>{current && !ongoing ? action : status}</Text>
                 {completed && <Text style={styles.status}>Pinakamataas na puntos: {record.bestScore}</Text>}

@@ -124,6 +124,8 @@ test("profiles, resumption, stage gates, completion, export, and progress reset"
   const [attempt, extra] = database.loadAttempts(first.id);
   expect(extra).toBeUndefined();
   expect(attempt).toMatchObject({ id: attemptId, status: "COMPLETED", score: 600, correct: 6, wrong: 2, hints: 1, stars: 2 });
+  expect(database.loadPuzzleMistakes(first.id, attemptId)).toEqual({ wordHunt: 1, crossword: 1 });
+  expect(database.loadPuzzleMistakes("legacy", attemptId)).toEqual({ wordHunt: 0, crossword: 0 });
   const csv = recordsCsv(first, [attempt], () => level.title);
   expect(csv).toContain('"\'=Learner, ""One"""');
   expect(csv).toContain('"Puntos sa Hanap-Salita"');
@@ -178,4 +180,24 @@ test("updates version 2 lesson text and keeps the saved puzzle", () => {
   expect(lesson.title).toBe("Aralin 1 - Kahulugan ng Tula");
   expect(lesson.content).toBe(lessonPlainText(levelReading[level.id].sections));
   expect(database.loadOpenRounds(playerId)[0].id).toBe(id);
+});
+
+test("vocabulary stages unlock in order, persist per player and clear on reset", () => {
+  expect(state().createPlayer("Talasalitaan")).toBe(true);
+  const player = state().player;
+  expect(state().completeVocabularyStage(2)).toBe(false);
+  expect(state().completeVocabularyStage(1)).toBe(true);
+  expect(state().completeVocabularyStage(2)).toBe(true);
+  expect(state().completeVocabularyStage(1)).toBe(true);
+  hydratePlayers();
+  expect(state().vocabularyProgress).toBe(2);
+  expect(state().createPlayer("Bagong Talasalitaan")).toBe(true);
+  expect(state().vocabularyProgress).toBe(0);
+  state().setPlayer(player);
+  expect(state().vocabularyProgress).toBe(2);
+  expect(state().completeVocabularyStage(3)).toBe(true);
+  expect(state().completeVocabularyStage(4)).toBe(true);
+  expect(state().completeVocabularyStage(5)).toBe(false);
+  state().resetProgress();
+  expect(database.loadVocabularyProgress(player.id)).toBe(0);
 });

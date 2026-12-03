@@ -34,10 +34,10 @@ export default function Login() {
     {!active && <View style={styles.welcome}>
       <LetterTiles word="SALI" />
       <Text style={[puzzleText.title, styles.welcomeText]}>Sali Puzzle</Text>
-      <Text style={[puzzleText.body, styles.welcomeText]}>Magbasa ng aralin, maghanap ng mga nakatagong salita at sumagot sa Pahalang-Pababa.</Text>
+      <Text style={[puzzleText.body, styles.welcomeText]}>Magbasa ng aralin, maghanap ng mga nakatagong salita at sumagot sa palaisipang krosword.</Text>
     </View>}
     <Text accessibilityRole="header" style={puzzleText.title}>{active ? "Magpalit ng manlalaro" : "Sino ang maglalaro?"}</Text>
-    <Text style={puzzleText.body}>Naka-save rito ang mga puntos at natapos na yugto ng bawat manlalaro.</Text>
+    <Text style={puzzleText.body}>Naka-save rito ang mga puntos at natapos na antas ng bawat manlalaro.</Text>
     {players.length > 0 && <View style={styles.list}>
       <Text style={puzzleText.heading}>Pumili ng Manlalaro</Text>
       {players.map((player) => (
@@ -73,14 +73,14 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  welcome: { backgroundColor: puzzle.grape, borderRadius: 25, borderBottomWidth: 5, borderBottomColor: puzzle.ink, padding: 20, gap: 4, alignItems: "center" },
+  welcome: { backgroundColor: puzzle.ink, borderRadius: 21, borderLeftWidth: 5, borderLeftColor: puzzle.grape, padding: 20, gap: 4, alignItems: "center" },
   welcomeText: { color: puzzle.white, textAlign: "center" },
   list: { gap: 7 },
   player: { minHeight: 54, flexDirection: "row", alignItems: "center", padding: 7, gap: 8, borderColor: puzzle.lilac, borderWidth: 1, borderRadius: 11, backgroundColor: puzzle.white },
   name: { flex: 1 },
   avatar: { width: 34, height: 34, borderRadius: 9, backgroundColor: puzzle.sunshine, alignItems: "center", justifyContent: "center" },
   panel: { padding: 15, borderRadius: 17, gap: 9, backgroundColor: puzzle.white },
-  input: { borderWidth: 1, borderColor: puzzle.lilac, borderRadius: 10, padding: 11, color: puzzle.ink, fontSize: 16, fontFamily: fonts.body },
+  input: { borderWidth: 1, borderColor: puzzle.lilac, borderRadius: 10, minHeight: 52, padding: 11, color: puzzle.ink, fontSize: 16, fontFamily: fonts.body },
   invalid: { borderColor: puzzle.error },
   error: { color: puzzle.error, fontFamily: fonts.body },
   pressed: { opacity: 0.72 },

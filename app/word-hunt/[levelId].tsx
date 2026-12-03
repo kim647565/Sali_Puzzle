@@ -9,6 +9,7 @@ import { PausedRound, RoundControls } from "../../src/components/RoundControls";
 import { Button } from "../../src/components/Button";
 import { Screen } from "../../src/components/Screen";
 import { getLevel } from "../../src/data/levels";
+import { gameLabels } from "../../src/data/gameGuide";
 import { pointsPerAnswer, Round } from "../../src/engines/round";
 import { Cell, findWordStart, sameCell, selectionToWord } from "../../src/engines/wordHunt";
 import { useAppStore } from "../../src/store";
@@ -23,7 +24,7 @@ export default function WordHunt() {
   const level = getLevel(levelId);
   const round = useAppStore((state) => state.round);
   if (!level || round?.levelId !== level.id) {
-    return <Screen><Text>Magbukas ng aralin para masimulan ang Hanap-Salita.</Text><Button onPress={() => router.replace("/levels")}>Tingnan ang mga yugto</Button></Screen>;
+    return <Screen><Text>Magbukas ng aralin para masimulan ang Hanap-Salita.</Text><Button onPress={() => router.replace("/levels")}>Tingnan ang mga antas</Button></Screen>;
   }
   if (round.paused) return <PuzzleScreen level={level} stage="Hanap-Salita"><PausedRound /></PuzzleScreen>;
   return <HuntBoard key={round.id} level={level} round={round} />;
@@ -84,7 +85,7 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
       playFeedback(false);
       setWrongPath({ start: first, end: last });
       wrongTimer.current = setTimeout(() => setWrongPath(null), 650);
-      setFeedback({ message: "Subukan muli. Maghanap ng salita mula sa listahan.", tone: "wrong" });
+      setFeedback({ message: `${gameLabels.retry} Maghanap ng salita mula sa talaan.`, tone: "wrong" });
     } else {
       setFeedback({ message: diagonals ? "Pumili ng tuwid na linya na pahalang, pababa o pahilis." : "Pumili ng tuwid na linyang pahalang o pababa.", tone: "wrong" });
     }
@@ -213,7 +214,7 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
           ))}
         </View>
       </View>
-      {done && <PuzzleButton onPress={() => router.push(`/crossword/${level.id}`)}>Sagutan ang Pahalang-Pababa</PuzzleButton>}
+      {done && <PuzzleButton onPress={() => router.push(`/crossword/${level.id}`)}>Sagutan ang {gameLabels.crossword}</PuzzleButton>}
     </PuzzleScreen>
   );
 }
@@ -235,7 +236,7 @@ function Trace({ start, end, size, color }: Path & { size: number; color: string
 }
 
 const styles = StyleSheet.create({
-  board: { backgroundColor: puzzle.sunshine, borderRadius: 26, padding: 12, borderBottomWidth: 5, borderBottomColor: "#DF961E" },
+  board: { backgroundColor: puzzle.white, borderRadius: 19, padding: 10, borderWidth: 1, borderColor: puzzle.lilac, borderTopWidth: 5, borderTopColor: puzzle.sunshine },
   grid: { width: "100%", aspectRatio: 1 },
   row: { flex: 1, flexDirection: "row" },
   cell: { flex: 1, alignItems: "center", justifyContent: "center", borderRadius: 30, borderWidth: 2, borderColor: "transparent" },
@@ -247,7 +248,7 @@ const styles = StyleSheet.create({
   correct: { backgroundColor: puzzle.mint },
   wrong: { backgroundColor: puzzle.blush },
   bank: { gap: 8 },
-  bankHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  bankHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 6 },
   hintButton: { minHeight: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, borderColor: puzzle.lilac, flexDirection: "row", alignItems: "center", gap: 5 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { backgroundColor: puzzle.white, borderRadius: 20, borderWidth: 1, borderColor: puzzle.lilac, paddingHorizontal: 12, paddingVertical: 8, alignItems: "center", flexDirection: "row", gap: 5 },

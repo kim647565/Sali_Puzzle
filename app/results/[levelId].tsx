@@ -6,7 +6,9 @@ import { Button } from "../../src/components/Button";
 import { Screen } from "../../src/components/Screen";
 import { PuzzleButton, PuzzleScreen, puzzle, puzzleText } from "../../src/components/PuzzleScreen";
 import { getLevel, levels } from "../../src/data/levels";
-import { formatDuration } from "../../src/engines/round";
+import { gameLabels } from "../../src/data/gameGuide";
+import { loadPuzzleMistakes } from "../../src/database";
+import { formatDuration, pointsPerAnswer, roundFeedback } from "../../src/engines/round";
 import { useAppStore } from "../../src/store";
 
 const starReveal = FadeInDown.duration(300).reduceMotion(ReduceMotion.System);
@@ -16,14 +18,22 @@ export default function Results() {
   const level = getLevel(levelId);
   const round = useAppStore((state) => state.round);
   if (!level || round?.levelId !== level.id || !round.result) {
-    return <Screen><Text>Tapusin ang dalawang palaisipan para makita ang resulta.</Text><Button onPress={() => router.replace("/levels")}>Tingnan ang mga yugto</Button></Screen>;
+    return <Screen><Text>Tapusin ang dalawang palaisipan para makita ang resulta.</Text><Button onPress={() => router.replace("/levels")}>Tingnan ang mga antas</Button></Screen>;
   }
 
   const { score, accuracy, stars, completedAt } = round.result;
   const next = levels.find((item) => item.number === level.number + 1);
+  const wordHuntCorrect = Object.keys(round.found).length;
+  const crosswordCorrect = round.solved.length;
+  const maxScore = (level.huntWords.length + level.clues.length) * pointsPerAnswer;
+  const mistakes = loadPuzzleMistakes(round.playerId, round.id);
+  const hasBreakdown = mistakes.wordHunt + mistakes.crossword === round.wrong;
+  const puzzles = [
+    { label: "Hanap-Salita", correct: wordHuntCorrect, total: level.huntWords.length, wrong: mistakes.wordHunt },
+    { label: "Krosword", correct: crosswordCorrect, total: level.clues.length, wrong: mistakes.crossword },
+  ];
   const stats = [
-    ["Bahagdan ng tamang sagot", `${Math.round(accuracy)}%`],
-    ["Mga tamang sagot", String(round.solved.length + Object.keys(round.found).length)],
+    ["Mga tamang sagot", String(wordHuntCorrect + crosswordCorrect)],
     ["Mga maling sagot", String(round.wrong)],
     ["Mga ginamit na pahiwatig", String(round.hints)],
     ["Oras ng paglalaro", formatDuration(Math.floor(round.elapsedMs / 1000))],
@@ -33,15 +43,31 @@ export default function Results() {
   return (
     <PuzzleScreen level={level} stage="Resulta">
       <View>
-        <Text accessibilityRole="header" style={puzzleText.title}>Natapos mo ang yugto!</Text>
+        <Text accessibilityRole="header" style={puzzleText.title}>{gameLabels.levelCompleted}</Text>
         <Text style={puzzleText.body}>{level.title}</Text>
       </View>
       <View style={styles.scoreCard}>
         <Animated.View entering={starReveal} accessible accessibilityLabel={`${stars} sa 3 bituin`} style={styles.stars}>
           {[1, 2, 3].map((index) => <Ionicons key={index} name={index <= stars ? "star" : "star-outline"} size={index === 2 ? 48 : 37} color={puzzle.grape} />)}
         </Animated.View>
-        <Text style={styles.score}>{score} puntos</Text>
-        <Text style={puzzleText.body}>{next ? `Maaari nang laruin ang Yugto ${next.number}` : "Natapos mo ang lahat ng yugto!"}</Text>
+        <Text style={styles.score}>{score} sa {maxScore} puntos</Text>
+        <Text style={puzzleText.label}>{round.wrong === 0 ? gameLabels.perfect : gameLabels.congrats}</Text>
+        <Text style={puzzleText.label}>{gameLabels.accuracy} {Math.round(accuracy)}%</Text>
+        <Text style={puzzleText.body}>{next ? `Maaari nang laruin ang Antas ${next.number}` : "Natapos mo ang lahat ng antas!"}</Text>
+      </View>
+      <View style={styles.feedback}>
+        <Text accessibilityRole="header" style={puzzleText.heading}>Gabay sa susunod na laro</Text>
+        <Text style={puzzleText.body}>{roundFeedback(round, mistakes)}</Text>
+      </View>
+      <View style={styles.breakdown}>
+        <Text accessibilityRole="header" style={puzzleText.heading}>Puntos sa bawat palaisipan</Text>
+        {puzzles.map(({ label, correct, total, wrong }) => (
+          <View key={label} style={styles.puzzleResult}>
+            <Text style={puzzleText.label}>{label}</Text>
+            <Text style={puzzleText.body}>{correct * pointsPerAnswer} sa {total * pointsPerAnswer} puntos</Text>
+            {hasBreakdown && <Text style={puzzleText.caption}>{correct} tama, {wrong} maling sagot</Text>}
+          </View>
+        ))}
       </View>
       <View style={styles.stats}>
         {stats.map(([label, value]) => (
@@ -51,9 +77,9 @@ export default function Results() {
           </View>
         ))}
       </View>
-      <PuzzleButton onPress={() => router.replace(next ? `/lesson/${next.id}` : "/levels")}>{next ? "Laruin ang Susunod na Yugto" : "Tingnan ang mga Yugto"}</PuzzleButton>
-      <PuzzleButton quiet onPress={() => router.replace(`/lesson/${level.id}`)}>Laruin Muli ang Yugto</PuzzleButton>
-      <PuzzleButton quiet onPress={() => router.push("/records")}>Tingnan ang mga Tala</PuzzleButton>
+      <PuzzleButton onPress={() => router.replace(next ? `/lesson/${next.id}` : "/levels")}>{next ? "Laruin ang Susunod na Antas" : "Tingnan ang mga Antas"}</PuzzleButton>
+      <PuzzleButton quiet onPress={() => router.replace(`/lesson/${level.id}`)}>Laruin Muli ang Antas</PuzzleButton>
+      <PuzzleButton quiet onPress={() => router.push("/records")}>{gameLabels.viewRecords}</PuzzleButton>
       <PuzzleButton quiet onPress={() => router.dismissTo("/home")}>Bumalik sa Simula</PuzzleButton>
     </PuzzleScreen>
   );
@@ -63,6 +89,9 @@ const styles = StyleSheet.create({
   scoreCard: { padding: 24, backgroundColor: puzzle.sunshine, borderRadius: 24, alignItems: "center", gap: 7, borderBottomWidth: 5, borderBottomColor: "#DF961E" },
   stars: { flexDirection: "row", alignItems: "center", gap: 9 },
   score: { fontSize: 40, fontWeight: "900", letterSpacing: -1, color: puzzle.ink, textAlign: "center" },
+  feedback: { gap: 5, padding: 14, borderRadius: 13, borderLeftWidth: 4, borderLeftColor: puzzle.grape, backgroundColor: puzzle.white },
+  breakdown: { gap: 8, padding: 14, borderRadius: 13, borderWidth: 1, borderColor: puzzle.lilac, backgroundColor: puzzle.white },
+  puzzleResult: { paddingTop: 8, borderTopWidth: 1, borderTopColor: puzzle.lilac },
   stats: { flexDirection: "row", flexWrap: "wrap", rowGap: 14, padding: 16, borderRadius: 17, backgroundColor: puzzle.white, borderWidth: 1, borderColor: puzzle.lilac },
   stat: { width: "50%", paddingEnd: 5, gap: 3 },
 });

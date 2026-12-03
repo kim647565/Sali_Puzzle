@@ -3,6 +3,7 @@ import { Text } from "react-native";
 import { LessonContent } from "../../src/components/LessonContent";
 import { PuzzleButton, puzzle, puzzleText } from "../../src/components/PuzzleScreen";
 import { Screen } from "../../src/components/Screen";
+import { ScreenHeader } from "../../src/components/ScreenHeader";
 import { lessonCatalog, levelReading, readLessonSections } from "../../src/data/lessonDocument";
 import { difficultyLabels, getLevel, isLevelUnlocked } from "../../src/data/levels";
 import { useAppStore } from "../../src/store";
@@ -15,9 +16,9 @@ export default function Lesson() {
   const player = useAppStore((state) => state.player);
   const progress = useAppStore((state) => state.progress);
   if (!ready) return <Screen><Text>Binubuksan ang aralin…</Text></Screen>;
-  if (!level) return <Screen><Text>Walang nakitang aralin.</Text><PuzzleButton onPress={() => router.replace("/levels")}>Tingnan ang mga yugto</PuzzleButton></Screen>;
+  if (!level) return <Screen><Text>Walang nakitang aralin.</Text><PuzzleButton onPress={() => router.replace("/levels")}>Tingnan ang mga antas</PuzzleButton></Screen>;
   if (!player) return <Screen><Text>Pumili ng manlalaro para masimulan ang aralin.</Text><PuzzleButton onPress={() => router.replace("/login")}>Pumili ng Manlalaro</PuzzleButton></Screen>;
-  if (!isLevelUnlocked(level, progress)) return <Screen><Text>Tapusin ang naunang yugto para mabuksan ang araling ito.</Text><PuzzleButton onPress={() => router.replace("/levels")}>Tingnan ang mga yugto</PuzzleButton></Screen>;
+  if (!isLevelUnlocked(level, progress)) return <Screen><Text>Tapusin ang naunang antas para mabuksan ang araling ito.</Text><PuzzleButton onPress={() => router.replace("/levels")}>Tingnan ang mga antas</PuzzleButton></Screen>;
   return <LessonPages key={level.id} level={level} />;
 }
 
@@ -32,12 +33,14 @@ function LessonPages({ level }: { level: Level }) {
     router.push(huntReady ? `/crossword/${level.id}` : `/word-hunt/${level.id}`);
   }
 
-  return <Screen background={puzzle.paper}>
-    <Text style={puzzleText.label}>Yugto {level.number} / {difficultyLabels[level.difficulty]}</Text>
-    <Text accessibilityRole="header" style={puzzleText.title}>{lessonCatalog[reading.lessonId].title}</Text>
-    <LessonContent blocks={readLessonSections(reading.sections)} />
+  return <Screen background={puzzle.paper} footer={
     <PuzzleButton onPress={start}>{ongoing ? "Ituloy ang Laro" : "Simulan ang Hanap-Salita"}</PuzzleButton>
+  }>
+    <ScreenHeader title={level.title} subtitle={`Antas ${level.number} / ${difficultyLabels[level.difficulty]}`}
+      backLabel="Bumalik sa mga Antas" back={() => router.canGoBack() ? router.back() : router.replace("/levels")} />
+    <Text style={puzzleText.caption}>{lessonCatalog[reading.lessonId].title}</Text>
     <PuzzleButton quiet onPress={() => router.push(`/aralin/${reading.lessonId}`)}>Basahin ang Buong Aralin</PuzzleButton>
-    <PuzzleButton quiet onPress={() => router.dismissTo("/levels")}>Bumalik sa mga Yugto</PuzzleButton>
+    <LessonContent blocks={readLessonSections(reading.sections)} />
+    <Text style={puzzleText.caption}>Makikita ang puntos at gabay pagkatapos sagutan ang Hanap-Salita at Krosword.</Text>
   </Screen>;
 }

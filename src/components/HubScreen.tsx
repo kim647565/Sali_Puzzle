@@ -8,7 +8,7 @@ import { puzzle } from "./PuzzleScreen";
 
 const tabs = [
   { id: "home", label: "Simula", icon: "home", outline: "home-outline", route: "/home" },
-  { id: "trail", label: "Mga Yugto", icon: "map", outline: "map-outline", route: "/levels" },
+  { id: "trail", label: "Mga Antas", icon: "map", outline: "map-outline", route: "/levels" },
   { id: "records", label: "Mga Tala", icon: "stats-chart", outline: "stats-chart-outline", route: "/records" },
   { id: "settings", label: "Mga Ayos", icon: "settings", outline: "settings-outline", route: "/settings" },
 ] as const;
@@ -39,7 +39,7 @@ export function HubScreen({ active, children }: PropsWithChildren<{ active: HubT
                 style={({ pressed }) => [styles.tab, focused === id && styles.focused, pressed && styles.pressed]}
               >
                 <View style={[styles.icon, selected && styles.selectedIcon]}>
-                  <Ionicons name={selected ? icon : outline} size={21} color={selected ? puzzle.white : puzzle.grape} />
+                  <Ionicons name={selected ? icon : outline} size={21} color={puzzle.grape} />
                 </View>
                 <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
               </Pressable>
@@ -80,14 +80,14 @@ export function HubLink({ icon, label, detail, tint = puzzle.lilac, onPress }: {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: puzzle.paper },
   scroll: { flexGrow: 1 },
-  content: { width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 20, paddingTop: 16, paddingBottom: 26, gap: 20 },
+  content: { width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 18, paddingTop: 14, paddingBottom: 24, gap: 16 },
   footer: { backgroundColor: puzzle.white, borderTopColor: puzzle.lilac, borderTopWidth: 1 },
   tabs: { width: "100%", maxWidth: 560, alignSelf: "center", flexDirection: "row", paddingHorizontal: 8, paddingVertical: 5 },
   tab: { flex: 1, minHeight: 55, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 3, borderWidth: 2, borderColor: "transparent", borderRadius: 14 },
   focused: { borderColor: puzzle.grape },
   pressed: { opacity: 0.72 },
   icon: { minWidth: 43, height: 28, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  selectedIcon: { backgroundColor: puzzle.grape },
+  selectedIcon: { backgroundColor: puzzle.lilac, minWidth: 51 },
   label: { color: puzzle.ink, fontFamily: fonts.button, fontSize: 11, textAlign: "center" },
   selectedLabel: { color: puzzle.grape },
   link: { minHeight: 62, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8, paddingHorizontal: 4, borderWidth: 2, borderColor: "transparent", borderRadius: 10 },

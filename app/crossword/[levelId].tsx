@@ -7,6 +7,7 @@ import { PuzzleButton, PuzzleProgress, PuzzleScreen, puzzle, puzzleText } from "
 import { usePuzzleFeedback } from "../../src/components/PuzzleAudio";
 import { PausedRound, RoundControls } from "../../src/components/RoundControls";
 import { getLevel } from "../../src/data/levels";
+import { gameLabels } from "../../src/data/gameGuide";
 import { clueCells, clueId, crosswordGrid, writeClue, Clue } from "../../src/engines/crossword";
 import { pointsPerAnswer, Round } from "../../src/engines/round";
 import { useAppStore } from "../../src/store";
@@ -20,9 +21,9 @@ export default function Crossword() {
   const level = getLevel(levelId);
   const round = useAppStore((state) => state.round);
   if (!level || round?.levelId !== level.id || !level.huntWords.every((word) => round.found[word])) {
-    return <Screen><Text>Hanapin ang lahat ng nakatagong salita para mabuksan ang palaisipang pahalang-pababa.</Text><PuzzleButton onPress={() => router.replace("/levels")}>Tingnan ang mga yugto</PuzzleButton></Screen>;
+    return <Screen><Text>Hanapin ang lahat ng nakatagong salita para mabuksan ang {gameLabels.crossword}.</Text><PuzzleButton onPress={() => router.replace("/levels")}>Tingnan ang mga antas</PuzzleButton></Screen>;
   }
-  if (round.paused) return <PuzzleScreen level={level} stage="Pahalang-Pababa"><PausedRound /></PuzzleScreen>;
+  if (round.paused) return <PuzzleScreen level={level} stage={gameLabels.crossword}><PausedRound /></PuzzleScreen>;
   return <CrosswordBoard key={round.id} level={level} round={round} />;
 }
 
@@ -70,16 +71,19 @@ function CrosswordBoard({ level, round }: { level: Level; round: Round }) {
     }
     if (result === "wrong") {
       playFeedback(false);
-      setError("Subukan muli. Aling salita ang tugma sa tanong?");
+      setError(`${gameLabels.retry} Aling salita ang tugma sa pahiwatig?`);
       return;
     }
     playFeedback(true);
     Keyboard.dismiss();
     setError("");
     setAnnouncement(`Tama ang sagot sa bilang ${current.number}! +${pointsPerAnswer} puntos`);
-    setCurrent(level.clues.find((clue) => !useAppStore.getState().round?.solved.includes(clueId(clue))));
+    const solved = useAppStore.getState().round?.solved;
+    const next = level.clues.find((clue) => !solved?.includes(clueId(clue)));
+    setCurrent(next);
     setSelected(undefined);
     setEditingCell(undefined);
+    if (!next) finish();
   }
 
   function reveal() {
@@ -99,14 +103,14 @@ function CrosswordBoard({ level, round }: { level: Level; round: Round }) {
     try {
       if (useAppStore.getState().finishRound(level.id)) router.replace(`/results/${level.id}`);
     } catch {
-      setError("Narito pa ang mga sagot mo. Piliin ang Tingnan ang Resulta para subukang i-save itong muli.");
+      setError(`Narito pa ang mga sagot mo. Piliin ang ${gameLabels.results} para subukang i-save itong muli.`);
     }
   }
 
   return (
-    <PuzzleScreen level={level} stage="Pahalang-Pababa">
+    <PuzzleScreen level={level} stage={gameLabels.crossword}>
       <View>
-        <Text accessibilityRole="header" style={puzzleText.title}>Pahalang-Pababa</Text>
+        <Text accessibilityRole="header" style={puzzleText.title}>{gameLabels.crossword}</Text>
         <Text style={puzzleText.body}>{level.title}</Text>
       </View>
       <PuzzleProgress count={round.solved.length} total={level.clues.length} label="nasagutang tanong" points={(Object.keys(round.found).length + round.solved.length) * pointsPerAnswer} />
@@ -177,15 +181,15 @@ function CrosswordBoard({ level, round }: { level: Level; round: Round }) {
             style={[styles.input, !!error && styles.inputError]}
           />
           <View style={styles.actions}>
-            <PuzzleButton onPress={check}>Suriin ang Sagot</PuzzleButton>
+            <PuzzleButton onPress={check}>{gameLabels.checkAnswer}</PuzzleButton>
             <PuzzleButton quiet onPress={reveal}>Pahiwatig</PuzzleButton>
             {activeCell && <PuzzleButton quiet onPress={() => setEditingCell(undefined)}>Baguhin ang Buong Sagot</PuzzleButton>}
           </View>
         </View>
       )}
       {(error || announcement) !== "" && <Text accessibilityLiveRegion="polite" style={[styles.message, error ? styles.error : styles.success]}>{error || announcement}</Text>}
-      {done ? <PuzzleButton onPress={finish}>Tingnan ang Resulta</PuzzleButton> : <View style={styles.bank}>
-        <Text style={puzzleText.heading}>Mga Pagpipiliang Salita</Text>
+      {done ? <PuzzleButton onPress={finish}>{gameLabels.results}</PuzzleButton> : <View style={styles.bank}>
+        <Text style={puzzleText.heading}>{gameLabels.wordBank}</Text>
         <View style={styles.actions}>
           {level.huntWords.map((word) => (
             <Pressable key={word} accessibilityRole="button" style={({ pressed }) => [styles.chip, pressed && styles.pressed]} onPress={() => {
@@ -218,7 +222,7 @@ function CrosswordBoard({ level, round }: { level: Level; round: Round }) {
 }
 
 const styles = StyleSheet.create({
-  board: { backgroundColor: puzzle.ink, borderRadius: 20, padding: 8 },
+  board: { backgroundColor: puzzle.ink, borderRadius: 16, padding: 8 },
   grid: { width: "100%", alignSelf: "center" },
   row: { flexDirection: "row" },
   empty: { flex: 1, aspectRatio: 1 },
@@ -236,7 +240,7 @@ const styles = StyleSheet.create({
   message: { padding: 10, borderRadius: 10, fontWeight: "700" },
   error: { color: puzzle.error, backgroundColor: puzzle.blush },
   success: { color: puzzle.success, backgroundColor: puzzle.mint },
-  bank: { backgroundColor: puzzle.sunshine, borderRadius: 15, padding: 12, gap: 8 },
+  bank: { backgroundColor: puzzle.white, borderRadius: 13, borderWidth: 1, borderColor: puzzle.lilac, borderLeftWidth: 4, borderLeftColor: puzzle.sunshine, padding: 12, gap: 8 },
   chip: { backgroundColor: puzzle.paper, borderRadius: 9, minHeight: 44, paddingHorizontal: 10, justifyContent: "center" },
   clues: { gap: 6 },
   clue: { flexDirection: "row", alignItems: "center", padding: 9, minHeight: 44, borderRadius: 9, backgroundColor: puzzle.white, gap: 6 },

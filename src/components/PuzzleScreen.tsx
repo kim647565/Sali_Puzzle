@@ -5,25 +5,26 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { GestureDetector, type NativeGesture } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Level } from "../types";
+import { gameLabels } from "../data/gameGuide";
 import { useAppStore } from "../store";
-import { fonts } from "../theme";
+import { colors, fonts } from "../theme";
 
 export const puzzle = {
-  paper: "#FFF8E5",
-  sunshine: "#FFC240",
-  ink: "#261739",
-  grape: "#582EA0",
-  lilac: "#EADFFF",
-  white: "#FFFFFF",
+  paper: colors.paper,
+  sunshine: colors.amber,
+  ink: colors.ink,
+  grape: colors.indigo,
+  lilac: colors.line,
+  white: colors.white,
   success: "#155F47",
-  mint: "#D8F4E5",
-  error: "#9F273F",
-  blush: "#FFE3E9",
+  mint: colors.mint,
+  error: colors.coral,
+  blush: "#FBE4E8",
 } as const;
 
 type PuzzleScreenProps = PropsWithChildren<{
   level: Level;
-  stage: "Hanap-Salita" | "Pahalang-Pababa" | "Resulta";
+  stage: "Hanap-Salita" | typeof gameLabels.crossword | "Resulta";
   scrollGesture?: NativeGesture;
 }>;
 
@@ -45,7 +46,7 @@ export function PuzzleScreen({ level, stage, scrollGesture, children }: PuzzleSc
           <Pressable accessibilityRole="button" accessibilityLabel="Bumalik" onPress={() => router.canGoBack() ? router.back() : router.replace("/levels")} style={({ pressed }) => [styles.icon, pressed && styles.pressed]}>
             <Ionicons name="arrow-back" size={22} color={puzzle.ink} />
           </Pressable>
-          <Text style={styles.stage}>Yugto {level.number} / {stage}</Text>
+          <Text style={styles.stage}>Antas {level.number} / {stage}</Text>
           <Pressable accessibilityRole="switch" accessibilityLabel="Tunog ng sagot" accessibilityState={{ checked: audioOn }} onPress={() => useAppStore.getState().setPreference("soundEffects", !audioOn)} style={({ pressed }) => [styles.icon, audioOn && styles.audioOn, pressed && styles.pressed]}>
             <Ionicons name={audioOn ? "volume-high" : "volume-mute"} size={22} color={audioOn ? puzzle.white : puzzle.ink} />
           </Pressable>
@@ -76,10 +77,11 @@ export function PuzzleProgress({ count, total, label, points }: { count: number;
 }
 
 export const puzzleText = StyleSheet.create({
-  title: { color: puzzle.ink, fontSize: 34, lineHeight: 43, fontFamily: fonts.heading, letterSpacing: -1.4 },
-  heading: { color: puzzle.ink, fontSize: 19, fontFamily: fonts.heading },
-  body: { color: puzzle.ink, fontSize: 16, lineHeight: 22, fontFamily: fonts.body },
-  label: { color: puzzle.ink, fontSize: 14, fontFamily: fonts.button },
+  title: { color: puzzle.ink, fontSize: 33, lineHeight: 42, fontFamily: fonts.heading, letterSpacing: -1.1 },
+  heading: { color: puzzle.ink, fontSize: 19, lineHeight: 26, fontFamily: fonts.heading },
+  body: { color: puzzle.ink, fontSize: 16, lineHeight: 24, fontFamily: fonts.body },
+  label: { color: puzzle.ink, fontSize: 14, lineHeight: 21, fontFamily: fonts.button },
+  caption: { color: colors.muted, fontSize: 14, lineHeight: 19, fontFamily: fonts.body },
 });
 
 export function PuzzleButton({ children, onPress, quiet = false, sunshine = false, disabled = false }: PropsWithChildren<{
@@ -104,7 +106,7 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1 },
   content: { width: "100%", maxWidth: 490, alignSelf: "center", paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 14 },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: puzzle.white, borderWidth: 1, borderColor: puzzle.lilac },
+  icon: { width: 46, height: 46, alignItems: "center", justifyContent: "center", borderRadius: 13, backgroundColor: puzzle.white, borderWidth: 1, borderColor: puzzle.lilac },
   audioOn: { backgroundColor: puzzle.grape },
   stage: { flexShrink: 1, textAlign: "center", color: puzzle.grape, fontSize: 14, fontFamily: fonts.button },
   progress: { gap: 7 },
@@ -113,8 +115,8 @@ const styles = StyleSheet.create({
   track: { flexDirection: "row", gap: 4 },
   segment: { flex: 1, height: 7, borderRadius: 8, backgroundColor: puzzle.lilac },
   filled: { backgroundColor: puzzle.grape },
-  button: { borderRadius: 15, backgroundColor: puzzle.grape, minHeight: 48, paddingVertical: 9, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
-  quiet: { backgroundColor: puzzle.lilac },
+  button: { borderRadius: 13, backgroundColor: puzzle.grape, minHeight: 52, paddingVertical: 10, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "transparent" },
+  quiet: { backgroundColor: puzzle.white, borderColor: puzzle.lilac },
   sunshine: { backgroundColor: puzzle.sunshine },
   focused: { borderColor: puzzle.ink },
   buttonText: { color: puzzle.white, fontSize: 15, fontFamily: fonts.button, textAlign: "center" },

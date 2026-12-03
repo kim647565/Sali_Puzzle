@@ -2,7 +2,7 @@ import * as SQLite from "expo-sqlite";
 import { lessonCatalog, lessonPlainText, levelReading } from "./data/lessonDocument";
 import { getLevel, levels } from "./data/levels";
 import { Progress } from "./types";
-import { AnswerLog, Attempt, pointsPerAnswer, Round } from "./engines/round";
+import { AnswerLog, Attempt, pointsPerAnswer, Round, type PuzzleMistakes } from "./engines/round";
 import { defaultPreferences, Preferences } from "./preferences";
 
 const database = SQLite.openDatabaseSync("sali-puzzle.db");
@@ -35,6 +35,10 @@ export function initializeDatabase() {
       best_stars INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (player_id, level_id)
     );
     CREATE TABLE IF NOT EXISTS player_preferences (player_id TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE, settings TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS vocabulary_progress (
+      player_id TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+      completed INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS game_attempts (
       id TEXT PRIMARY KEY, player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE, level_id TEXT NOT NULL REFERENCES levels(id),
       status TEXT NOT NULL CHECK(status IN ('IN_PROGRESS','COMPLETED','ABANDONED')), started_at TEXT NOT NULL,
@@ -120,7 +124,22 @@ export function clearProgress(playerId: string) {
     database.runSync("DELETE FROM player_progress WHERE player_id = ?", playerId);
     database.runSync("DELETE FROM game_attempts WHERE player_id = ?", playerId);
     database.runSync("DELETE FROM attempts WHERE player_id = ?", playerId);
+    database.runSync("DELETE FROM vocabulary_progress WHERE player_id = ?", playerId);
   });
+}
+
+export function loadVocabularyProgress(playerId: string) {
+  return database.getFirstSync<{ completed: number }>(
+    "SELECT completed FROM vocabulary_progress WHERE player_id = ?", playerId,
+  )?.completed ?? 0;
+}
+
+export function saveVocabularyProgress(playerId: string, completed: number) {
+  database.runSync(
+    `INSERT INTO vocabulary_progress VALUES (?, ?)
+     ON CONFLICT(player_id) DO UPDATE SET completed = MAX(completed, excluded.completed)`,
+    playerId, completed,
+  );
 }
 
 export function loadPreferences(playerId: string): Preferences {
@@ -185,6 +204,15 @@ export function loadAttempts(playerId: string): Attempt[] {
      wrong_attempts AS wrong, accuracy, hints_used AS hints, duration_seconds AS duration, stars
      FROM game_attempts WHERE player_id = ? ORDER BY updated_at DESC, rowid DESC`, playerId,
   );
+}
+
+export function loadPuzzleMistakes(playerId: string, attemptId: string): PuzzleMistakes {
+  return database.getFirstSync<PuzzleMistakes>(`
+    SELECT COUNT(CASE WHEN logs.stage = 'word-hunt' THEN 1 END) AS wordHunt,
+           COUNT(CASE WHEN logs.stage = 'crossword' THEN 1 END) AS crossword
+    FROM answer_logs AS logs JOIN game_attempts AS attempt ON attempt.id = logs.attempt_id
+    WHERE attempt.player_id = ? AND attempt.id = ? AND logs.is_correct = 0
+  `, playerId, attemptId) ?? { wordHunt: 0, crossword: 0 };
 }
 
 export function loadEarnedPoints(playerId: string) {

@@ -4,6 +4,7 @@ import { Alert, StyleSheet, Switch, Text, View } from "react-native";
 import { HubLink, HubScreen } from "../src/components/HubScreen";
 import { puzzle, puzzleText } from "../src/components/PuzzleScreen";
 import { getLevel } from "../src/data/levels";
+import { gameLabels } from "../src/data/gameGuide";
 import { Preferences } from "../src/preferences";
 import { useAppStore } from "../src/store";
 
@@ -52,7 +53,7 @@ export default function Settings() {
     </View>
     <View>
       <Text accessibilityRole="header" style={puzzleText.heading}>Mga Pagpipilian</Text>
-      <HubLink icon="help-buoy-outline" tint={puzzle.mint} label="Paano Maglaro" onPress={() => router.push("/how-to-play")} />
+      <HubLink icon="help-buoy-outline" tint={puzzle.mint} label={gameLabels.guide} onPress={() => router.push("/how-to-play")} />
       {!player && <HubLink icon="people-outline" label="Pumili ng Manlalaro" onPress={() => router.push("/login")} />}
       {active && <HubLink icon="refresh-outline" tint={puzzle.blush} label="Ulitin ang Kasalukuyang Palaisipan" onPress={resetPuzzle} />}
       {player && <HubLink icon="trash-outline" tint={puzzle.blush} label="Burahin ang mga Tala ng Manlalaro" onPress={resetProgress} />}
