@@ -1,5 +1,22 @@
 # MASTER DEVELOPMENT PROMPT — SALI PUZZLE
 
+## Offline-First Classroom Synchronization para sa Android
+
+I-install ang parehong bagong Android build sa guro at mga mag-aaral. Kailangan ang native `SaliClassroom` module at Expo Camera. Gamitin ang kasalukuyang `android/` project. Ang clean prebuild ay mag-aalis ng custom Kotlin module at ng registration nito sa MainApplication. Hindi sapat ang Expo Go o JavaScript reload sa lumang APK.
+
+1. **Guro** — Buksan ang hotspot o ikonekta ang lahat sa iisang Wi-Fi na pumapayag sa direktang koneksyon ng mga device. Sa **Talaan ng Guro → Koneksyon sa klase → Hanapin ang network**, piliin ang IP ng hotspot o Wi-Fi. Panatilihing bukas ang app at aktibo ang klase. Puwedeng bumalik sa dashboard at magbasa ng ulat.
+2. **Mag-aaral** — Gumawa o gumamit ng student profile sa sariling device. Sa Home, pindutin ang **Sumali sa klase**. I-scan ang QR sa loob ng app o ilagay ang IP at 12-character na kodigo. Kumpletuhin ang pangalan, baitang at seksyon at pindutin ang **Sumali at ibahagi ang mga tala**. Ang QR ay para sa koneksyon sa app. Hiwalay na kumonekta sa Wi-Fi.
+3. **Guro** — Sa **Koneksyon sa klase**, ihambing ang pangalan, ID at kodigo ng device sa screen ng mag-aaral. Pindutin ang **Aprubahan**. Isang device key ang maaaring ikabit sa bawat ID. Ang ibang ID kahit kapareho ang pangalan ay ibang profile. Ang bagong profile ay lalabas sa talaan at mga ulat. Magtakda lang ng hiwalay na PIN kung kailangan itong buksan bilang mag-aaral sa device ng guro.
+4. **Pag-sync** — Maghintay hanggang sa susunod na retry o pindutin ang **Aking klase → I-sync ngayon**. Makikita ang opisyal na puntos, sagot at nakumpletong gawain sa **Mga ulat**. Kapag bumalik mula sa bahay, buksan ang app sa parehong network. Kapag nagbago ang IP ng guro, i-scan ulit ang QR at pindutin ang **I-update ang koneksyon**.
+5. **Paghinto** — Piliin ang **Isara ang klase** o mag-log out bilang guro. Ang **Alisin ang koneksyon** ay hindi nagbubura ng naipasa nang mga resulta. Pagkatapos ng pag-alis sa panig ng guro, kailangan ang panibagong pag-apruba sa susunod na session. Hiwalay ang pag-archive at pagbura ng tala. Maaaring bumalik ang lumang resulta mula sa device ng mag-aaral kung muling aaprubahan matapos i-reset ang tala sa guro.
+
+### Saklaw at pagsusuri
+
+- Isang teacher device ang naka-link sa bawat lokal na student profile. Ang pagpapadala ng resulta ay mula mag-aaral papuntang guro. Walang cloud, awtomatikong pag-on ng hotspot, o background service. Pribadong IPv4 at TCP port 38456 ang ginagamit. Subukan ang ibang network kung may client isolation. Puwedeng gumamit ng manual IP kapag walang pahintulot sa camera.
+- Ang lokal na SQLite history ang pinagmumulan ng mga hindi pa naipapasang resulta. May retry sa pag-login, pagkumpleto ng laro o gawain, pagbabalik sa app, at bawat 15 segundo habang aktibo. Pagkaraan ng 45 segundo nang walang koneksyon, offline ang marka sa guro. Inihahambing ang revision bago humiling ng buong student record. Kapag nagbago, pinagsasama ang mga tala ayon sa attempt ID at vocabulary stage sa isang transaksyon. Kapag lampas sa humigit-kumulang 4 MB ang student record, gamitin ang manual file transfer.
+- Nasa SecureStore ang pribadong susi. May X25519, HKDF at XChaCha20-Poly1305 ang palitan ng mensahe. Hindi ipinapadala ang PIN, mga setting o practice. Ang pag-apruba ay para sa isang profile at susi. Hindi nito mapapatunayan ang katapatan ng laro sa binagong client. Hindi kasama ang device approvals sa backup. Kailangang ipares muli matapos ang full replacement.
+- Sa dalawang Android device, patayin ang mobile data, ipares ang mga profile, at subukang tapusin ang isang laro nang hiwalay sa Wi-Fi. Ikonekta muli at tiyaking isang beses lang nadagdag ang puntos kahit paulit-ulit ang retry. Subukan din ang pagtanggi, pag-archive, pagpalit ng IP at pag-restart ng app.
+
 ## Offline classroom update — SQLite 5
 
 Build a fresh Android development client or APK before using this update. Existing binaries need the native Expo modules for local authentication, crypto, document picking and printing. The app continues to use Expo Router, Zustand, SQLite and SecureStore. Use Node 24 for the SQLite tests. Run `npm ci` and `npx expo run:android` with the Android SDK installed. Keep the original application ID and signing key when upgrading. Do not uninstall the old app or clear its data.
@@ -24,7 +41,7 @@ Build a fresh Android development client or APK before using this update. Existi
 
 Version 5 adds profiles, a pending-PIN gate, activity history, practice snapshots, answer references, report settings and import receipts. The existing player, level, attempt, preference and vocabulary rows stay in place. Missing grade and section remain blank. PINs and recovery settings live in SecureStore. Never share a classroom device before the first teacher has registered.
 
-Full backups use scrypt and XChaCha20-Poly1305 with fresh salt and nonce. They exclude SecureStore. Student records are readable JSON with a SHA-256 checksum for corruption detection. They do not establish device identity. No device enrollment or trusted signing infrastructure exists in this project. Matching names alone never link accounts. Merge rejects conflicting identities and duplicate attempts are skipped. Replacement runs in a SQLite transaction after a safety copy. Use a trusted backup source.
+Full backups use scrypt and XChaCha20-Poly1305 with fresh salt and nonce. They exclude SecureStore. Student records are readable JSON with a SHA-256 checksum for corruption detection. They do not establish device identity. Manual files do not carry classroom device approvals. Matching names alone never link accounts. Merge rejects conflicting identities and duplicate attempts are skipped. Replacement runs in a SQLite transaction after a safety copy. Use a trusted backup source.
 
 Official analytics use completed attempts, cumulative points and best stars per level. Accuracy weights submissions equally. Completion divides distinct finishers by distinct participants. Time and hints belong to the entire round. Historical logs without references cannot establish a particular clue or word. Date filters use stored ISO dates. Practice stays separate. Pronunciation is self-paced and has no automatic correctness rating.
 

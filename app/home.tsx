@@ -2,6 +2,7 @@ import { Redirect, router, useFocusEffect } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { JoinClass } from "../src/components/Classroom";
 import { HubLink, HubScreen } from "../src/components/HubScreen";
 import { LetterTiles } from "../src/components/LetterTiles";
 import { PuzzleButton, puzzle, puzzleText } from "../src/components/PuzzleScreen";
@@ -111,6 +112,7 @@ export default function Home() {
 
       <View>
         {ongoing && next && next.id !== ongoing.id && <HubLink icon="play-outline" label="Laruin ang Susunod na Antas" onPress={() => router.push(`/lesson/${next.id}`)} />}
+        <JoinClass key={player.id} id={player.id} nickname={player.nickname} />
         <HubLink icon="book-outline" label="Tingnan ang mga Aralin" onPress={() => router.push("/levels?browse=lessons")} />
         {tutorialSeen && <HubLink icon="help-buoy-outline" label={gameLabels.guide} tint={puzzle.mint} onPress={() => router.push("/how-to-play")} />}
       </View>

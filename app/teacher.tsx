@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Account, Manage, Roster, History } from "../src/components/Account";
 import { Choices, Detail, Figures, Fold, StudentBanner, ToolButton, ui } from "../src/components/StudentUI";
+import { useHost, HostPanel } from "../src/components/Classroom";
 import { Reports } from "../src/components/Reports";
 import { Files } from "../src/components/Files";
 import { profiles, type Profile, type ClassActivity } from "../src/database";
@@ -28,6 +29,7 @@ const tabs = [
 ] as const;
 type Tab = Exclude<(typeof tabs)[number]["id"], "add">;
 const tools = {
+  classroom: "Koneksyon sa klase",
   reports: "Mga ulat",
   files: "Pamamahala ng mga tala",
   manage: "Pamahalaan ang profile",
@@ -42,6 +44,7 @@ const levelTitle = (id: string) => getLevel(id)?.title ?? legacyLevelTitles[id] 
 export default function Teacher() {
   const ready = useAppStore((state) => state.ready);
   const teacher = useAppStore((state) => state.teacher);
+  const host = useHost(teacher);
   const player = useAppStore((state) => state.player);
   const students = useAppStore((state) => state.players);
   const { width, fontScale } = useWindowDimensions();
@@ -174,6 +177,15 @@ export default function Teacher() {
             />
           </View>
         )}
+        {tab === "overview" && (
+          <ToolButton
+            icon="wifi"
+            label={
+              host.session ? `Aktibo ang klase • ${host.session.room.requests.size} naghihintay` : "Koneksyon sa klase"
+            }
+            onPress={() => setTool("classroom")}
+          />
+        )}
         {classActivity && (
           <ClassOverview
             activity={classActivity}
@@ -255,6 +267,7 @@ export default function Teacher() {
             <Text accessibilityRole="header" style={[text.heading, styles.pageTitle]}>
               {title}
             </Text>
+            {tool === "classroom" && <HostPanel host={host} />}
             {tool === "reports" && (
               <Reports
                 student={student?.id}

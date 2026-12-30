@@ -1,3 +1,4 @@
+import { StudentSync } from "../src/components/Classroom";
 import { Stack, useSegments } from "expo-router";
 import { useEffect,useState } from "react";
 import { AppState,Text } from "react-native";
@@ -39,6 +40,7 @@ export default function Layout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <PuzzleAudioProvider>
+        <StudentSync />
         <Stack screenOptions={{ headerShown: false, animation: "fade" }} />
       </PuzzleAudioProvider>
     </GestureHandlerRootView>

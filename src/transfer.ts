@@ -183,6 +183,35 @@ function validate({ version, stamp, data: d, kind }: Bundle) {
 }
 export function restore(bundle: Bundle, pin: string, replace: boolean) {
   requireTeacher(pin);
+  return mergeBundle(bundle, replace);
+}
+
+// The network path accepts only approved, single-owner official records.
+// Keep the teacher's profile and credentials authoritative.
+export function syncRecords(bundle: Bundle, id: string, device: string, revision: string) {
+  const db = adminDb();
+  const owner = profiles().find((p) => p.id === id && !p.archived);
+  check(owner && db.getFirstSync("SELECT 1 FROM classroom_devices WHERE player_id=? AND public_key=?", id, device));
+  check(bundle.kind === "records" && bundle.data.players.length === 1 && bundle.data.players[0].id === id);
+  const d = bundle.data;
+  d.players[0].nickname = owner.nickname;
+  d.profiles = [];
+  for (const table of tables) {
+    if (table !== "players") for (const row of d[table] ?? []) check(row.player_id === id);
+  }
+  // Legacy points must never duplicate a modern level or an attempt.
+  for (const p of d.progress)
+    check(Object.hasOwn(legacyLevelTitles, String(p.level_id)) && !getLevel(String(p.level_id)));
+  for (const a of d.game_attempts) {
+    const level = getLevel(String(a.level_id));
+    if (!level) continue;
+    const round = JSON.parse(String(a.round_json));
+    check(round.wrong === a.wrong_attempts && round.hints === a.hints_used && round.result?.score === a.total_score);
+    check(level.clues.every((c) => round.solved.includes(clueId(c))) && level.huntWords.every((w) => round.found[w]));
+  }
+  mergeBundle(bundle, false, { id, device, revision });
+}
+function mergeBundle(bundle: Bundle, replace: boolean, sync?: { id: string; device: string; revision: string }) {
   validate(bundle);
   const db = adminDb(),
     d = bundle.data,
@@ -194,7 +223,7 @@ export function restore(bundle: Bundle, pin: string, replace: boolean) {
     skipped = 0,
     created = 0;
   db.withTransactionSync(() => {
-    if (!replace && db.getFirstSync("SELECT id FROM imports WHERE id=?", fingerprint))
+    if (!sync && !replace && db.getFirstSync("SELECT id FROM imports WHERE id=?", fingerprint))
       throw new Error("Na-import na ang tala na ito.");
     if (replace) for (const table of [...tables].reverse()) db.runSync(`DELETE FROM ${table}`);
     // Older games may refer to a retired board missing on a fresh installation.
@@ -278,6 +307,17 @@ export function restore(bundle: Bundle, pin: string, replace: boolean) {
         );
         if (l.reference) db.runSync("INSERT INTO answer_refs VALUES(last_insert_rowid(),?)", l.reference);
       }
+    if (sync) {
+      db.runSync(
+        "UPDATE classroom_devices SET revision=?, synced_at=? WHERE player_id=? AND public_key=?",
+        sync.revision,
+        new Date().toISOString(),
+        sync.id,
+        sync.device,
+      );
+      if (added) recordAction("Na-sync na mga resulta", sync.id);
+      return;
+    }
     if (!full && !added && !created && skipped) throw new Error("Na-import na ang tala na ito.");
     db.runSync("INSERT OR IGNORE INTO imports VALUES(?,?)", fingerprint, new Date().toISOString());
     recordAction(full ? "Pagbalik ng backup" : "Pag-import na sinuri ng guro", full ? "" : String(d.players[0].id));

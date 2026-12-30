@@ -456,3 +456,89 @@ test("long class report retains every student and repeats the header in print CS
  expect(result.html).not.toContain("321123");
  }finally{mockDb.exec("ROLLBACK TO long_class; RELEASE long_class")}
 });
+
+test("two offline databases pair, retry lost acknowledgements and sync only approved results",async()=>{
+ const {Classroom,classCode,devices,revoke,localIP}=require("../src/classroom");
+ expect(localIP("192.168.43.1")).toBe(true);
+ for(const ip of ["127.0.0.1","example.org","10.256.1.2","8.8.8.8"]) expect(localIP(ip)).toBe(false);
+ const teacherDB=mockDb;
+ let client,store;
+ jest.isolateModules(()=>{
+  require("../src/database").initializeDatabase();
+  client=require("../src/classroom");
+  const app=require("../src/store");
+  app.hydratePlayers();
+  store=app.useAppStore.getState;
+ });
+ mockDb=teacherDB;
+ expect(store().createPlayer("Magiliw","234567")).toBe(true);
+ const {id,nickname}=store().player;
+ const l=levels[0];
+ function finish(){
+  expect(store().startRound(l.id)).toBe(true);
+  for(const word of l.huntWords){
+   const start=findWordStart(l.grid,word,l.difficulty!=="Easy");
+   const end=l.grid.flatMap((row,r)=>row.map((_,column)=>({row:r,column}))).find(cell=>selectionToWord(l.grid,start,cell)?.word===word);
+   store().submitWord(start,end);
+  }
+  for(const c of l.clues)store().submitClue(clueId(c),c.answer);
+  expect(store().finishRound(l.id)).toBe(true);
+ }
+ finish();
+ let room=new Classroom(),captured;
+ const info={id,nickname,ip:"192.168.43.1",code:classCode(room.host),name:"Ana Cruz",grade:"8",section:"Narra"};
+ client.saveLink(id,info);
+ const deliver=async(ip,data)=>{
+  expect(ip).toBe(info.ip);
+  expect(data).not.toContain("Ana Cruz");
+  if(data!=="SALI/1")captured=data;
+  return room.handle(data);
+ };
+ const run=(fn=deliver)=>client.synchronize(client.readLink(id),fn,()=>true);
+ await expect(client.synchronize({...info,code:"BAD"},deliver,()=>true)).rejects.toThrow("CODE");
+ expect(await run()).toBe("pending");
+ expect(()=>room.handle(captured)).toThrow();
+ expect(database.profiles().some(p=>p.id===id)).toBe(false);
+ const peer=[...room.requests.keys()][0];
+ room.approve(peer);
+ expect(devices().find(d=>d.player_id===id).synced_at).toBeNull();
+ let packets=0;
+ await expect(run(async(ip,data)=>{
+  const response=await deliver(ip,data);
+  if(++packets===4)throw Error("lost ack");
+  return response;
+ })).rejects.toThrow("lost ack");
+ expect(database.loadAttempts(id)).toHaveLength(1);
+ room=new Classroom();
+ expect(await run()).toBe("synced");
+ expect(database.loadAttempts(id)).toHaveLength(1);
+ expect(client.readLink(id).last).toBeTruthy();
+ const approved=devices().find(d=>d.player_id===id);
+ const foreign=database.snapshot("old-student");
+ expect(()=>transfer.syncRecords(foreign,id,peer,"other")).toThrow();
+ expect(devices().find(d=>d.player_id===id)).toEqual(approved);
+ expect(()=>transfer.syncRecords(database.snapshot(id),id,"unknown","other")).toThrow();
+ expect(await client.synchronize(client.readLink(id),deliver,()=>true,true)).toBe("synced");
+ finish();
+ store().completeVocabularyStage(1);
+ await expect(run(async()=>{throw Error("offline")})).rejects.toThrow("offline");
+ expect(database.loadVocabularyCompletions(id)).toHaveLength(0);
+ expect(database.loadAttempts(id)).toHaveLength(1);
+ mockDb.exec("CREATE TRIGGER failed_ack BEFORE UPDATE ON classroom_devices BEGIN SELECT RAISE(ABORT,'failed ack'); END;");
+ try{
+  expect(await run()).toBe("invalid");
+  expect(database.loadVocabularyCompletions(id)).toHaveLength(0);
+  expect(database.loadAttempts(id)).toHaveLength(1);
+ }finally{mockDb.exec("DROP TRIGGER failed_ack")}
+ expect(await run()).toBe("synced");
+ expect(database.loadVocabularyCompletions(id)).toHaveLength(1);
+ expect(database.loadAttempts(id)).toHaveLength(2);
+ expect(database.loadEarnedPoints(id)).toBe(2*(l.huntWords.length+l.clues.length)*100);
+ database.setArchived(id,true,"555555");
+ expect(await run()).toBe("denied");
+ database.setArchived(id,false,"555555");
+ revoke(id);
+ expect(await run()).toBe("pending");
+ room.deny(peer);
+ expect(await run()).toBe("denied");
+},30000);

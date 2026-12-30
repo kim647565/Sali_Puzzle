@@ -15,6 +15,10 @@ export function initializeDatabase() {
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY NOT NULL, nickname TEXT UNIQUE NOT NULL, created_at TEXT NOT NULL, last_active_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS classroom_devices (
+      player_id TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+      public_key TEXT UNIQUE NOT NULL, revision TEXT, synced_at TEXT
+    );
     CREATE TABLE IF NOT EXISTS progress (player_id TEXT NOT NULL, level_id TEXT NOT NULL, status TEXT NOT NULL, best_score INTEGER NOT NULL DEFAULT 0, stars INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (player_id, level_id));
     CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY NOT NULL, player_id TEXT NOT NULL, level_id TEXT NOT NULL, total_score INTEGER NOT NULL, accuracy REAL NOT NULL, created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS levels (
@@ -205,6 +209,7 @@ function saveProgress(playerId: string, levelId: string, score: number, stars: n
 export function clearProgress(playerId: string, pin: string, remove = false) {
   requireTeacher(pin);
   database.withTransactionSync(() => {
+    database.runSync("DELETE FROM classroom_devices WHERE player_id=?", playerId);
     audit(remove ? "Pagbura ng account" : "Pagbura ng pag-unlad", playerId);
     database.runSync("DELETE FROM practice WHERE player_id=?", playerId);
     database.runSync("DELETE FROM progress WHERE player_id = ?", playerId);

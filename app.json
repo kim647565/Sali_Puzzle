@@ -29,6 +29,8 @@
         "backgroundColor": "#0D5354"
       },
       "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_LOCAL_NETWORK",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ]
     },
