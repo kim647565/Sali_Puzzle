@@ -23,7 +23,7 @@ export const guideSteps = [
   {
     title: "HAKBANG 2: Hanapin ang Nakatagong Salita",
     icon: "search-outline",
-    description: "Igalaw ang iyong daliri sa mga titik nang tuwid, pahalang o pababa, upang mabuo ang nakatagong salita. Sa katamtaman at mahirap na antas, maaari ring hanapin ang mga salita nang pahilis. Piliin ang magkakasunod na titik na bumubuo sa salitang hinahanap.",
+    description: "Pindutin ang salita sa talaan para makita ang kahulugan. Igalaw ang iyong daliri sa mga titik nang tuwid, pahalang o pababa, upang mabuo ang nakatagong salita. Sa katamtaman at mahirap na antas, maaari ring hanapin ang mga salita nang pahilis. Piliin ang magkakasunod na titik na bumubuo sa salitang hinahanap.",
   },
   {
     title: "HAKBANG 3: Suriin ang Iyong mga Sagot",
@@ -33,7 +33,7 @@ export const guideSteps = [
   {
     title: "HAKBANG 4: Sagutan ang Palaisipang Krosword",
     icon: "grid-outline",
-    description: "Pumili ng pahiwatig na sasagutan nang pahalang o pababa. I-type ang iyong sagot o piliin ito mula sa talaan ng mga salita. Pagkatapos, pindutin ang Suriin ang Sagot upang malaman kung tama ang iyong inilagay. Bawat wastong sagot ay katumbas ng 100 puntos. Ang mga titik ng iyong sagot ay magsisilbi ring bahagi ng mga sagot sa iba pang pahiwatig na nagtatagpo rito.",
+    description: "Pumili ng pahiwatig na sasagutan nang pahalang o pababa. I-type ang iyong sagot o pindutin ang salita sa talaan at piliin ang “Gamitin bilang sagot”. Pagkatapos, pindutin ang Suriin ang Sagot upang malaman kung tama ang iyong inilagay. Bawat wastong sagot ay katumbas ng 100 puntos. Ang mga titik ng iyong sagot ay magsisilbi ring bahagi ng mga sagot sa iba pang pahiwatig na nagtatagpo rito.",
   },
   {
     title: "HAKBANG 5: Buksan ang Susunod na Antas",

@@ -12,6 +12,7 @@ import { formatDuration, pointsPerAnswer, roundFeedback } from "../../src/engine
 import { useAppStore } from "../../src/store";
 import { colors, fonts, surface } from "../../src/theme";
 
+import {Review,practice} from "../../src/components/Practice";
 const starReveal = FadeInDown.duration(300).reduceMotion(ReduceMotion.System);
 
 export default function Results() {
@@ -23,6 +24,16 @@ export default function Results() {
   }
 
   const { score, accuracy, stars, completedAt } = round.result;
+  if(round.practice){
+    const kind=round.practice;
+    return <PuzzleScreen level={level} stage="Resulta">
+    <Text style={puzzleText.heading}>{level.title}</Text>
+    <Text style={puzzleText.body}>Tamang sagot • {round.solved.length+Object.keys(round.found).length}{"\n"}Maling sagot • {round.wrong}{"\n"}Katumpakan • {Math.round(accuracy)}%{"\n"}Oras ng pagsasanay • {formatDuration(Math.floor(round.elapsedMs/1000))}</Text>
+    {round.wrong>0&&<Review id={round.id} levelId={level.id} logs={round.answers}/>}
+    <PuzzleButton onPress={()=>practice(level.id,kind)}>Magsanay Muli</PuzzleButton>
+    <PuzzleButton quiet onPress={()=>router.dismissTo("/levels")}>Bumalik sa Mga Antas</PuzzleButton>
+    </PuzzleScreen>
+  }
   const next = levels.find((item) => item.number === level.number + 1);
   const wordHuntCorrect = Object.keys(round.found).length;
   const crosswordCorrect = round.solved.length;
@@ -80,6 +91,7 @@ export default function Results() {
           </View>
         ))}
       </View>
+      {round.wrong>0&&<Review id={round.id} levelId={level.id}/>}
       <PuzzleButton quiet onPress={() => router.replace(`/lesson/${level.id}`)}>Laruin Muli ang Antas</PuzzleButton>
       <PuzzleButton quiet onPress={() => router.push("/records")}>{gameLabels.viewRecords}</PuzzleButton>
       <PuzzleButton quiet onPress={() => router.dismissTo("/home")}>Bumalik sa Simula</PuzzleButton>

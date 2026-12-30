@@ -1,4 +1,7 @@
-import * as Speech from "expo-speech";
+import {useCheckpoint,useSubmission} from "./VocabPractice";
+import { GameGrid, Instructions, useDefinition, WordButton } from "./GameHelp";
+import { verseMeaning } from "../data/verseGlossary";
+import { useAudioPlayer } from "expo-audio";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -20,50 +23,39 @@ function AnswerNotice({ message, tone }: { message: string; tone: "correct" | "w
 }
 
 export function Pronunciation({ onComplete, completeLabel }: ActivityProps) {
-  const [index, setIndex] = useState(0);
+  const { show, dialog } = useDefinition();
+  const [index, setIndex] = useCheckpoint("index",0);
   const [feedback, setFeedback] = useState("");
   const request = useRef(0);
-  const { item, syllables } = pronunciation[index];
+  const { item, syllables, recording } = pronunciation[index];
+  const player = useAudioPlayer(recording());
   const last = index === pronunciation.length - 1;
 
   useEffect(() => () => {
     request.current += 1;
-    void Speech.stop().catch(() => {});
-  }, [index]);
+  }, [player]);
 
   async function listen() {
     const id = ++request.current;
-    const report = (message: string) => {
-      if (request.current === id) setFeedback(message);
-    };
     try {
       setFeedback("");
-      await Speech.stop();
-      const voices = await Speech.getAvailableVoicesAsync();
-      const voice = voices.find(({ language }) => /^(fil|tl)([-_]|$)/i.test(language));
-      if (!voice) {
-        report("Walang boses sa Filipino sa aparatong ito. Gamitin ang gabay sa pagpapantig sa ibaba.");
-        return;
-      }
-      if (request.current === id) {
-        Speech.speak(item.word, {
-          voice: voice.identifier,
-          language: voice.language,
-          rate: 0.82,
-          onError: () => report("Hindi napakinggan ang salita. Gamitin ang pagpapantig sa ibaba."),
-        });
-      }
+      player.pause();
+      await player.seekTo(0);
+      if (request.current === id) player.play();
     } catch {
-      report("Hindi napakinggan ang salita. Gamitin ang pagpapantig sa ibaba.");
+      if (request.current === id) {
+        setFeedback("Hindi napakinggan ang salita. Gamitin ang pagpapantig sa ibaba.");
+      }
     }
   }
 
   return <>
+    {dialog}
     <PuzzleProgress count={index + 1} total={pronunciation.length} label="salita" />
-    <Text style={puzzleText.body}>Pakinggan ang salita, basahin ang mga pantig at bigkasin ito nang malakas.</Text>
+    <Instructions>Pindutin ang salita para makita ang kahulugan. Pakinggan ang pagbigkas, basahin ang mga pantig, at ulitin nang malakas. Pindutin ang “Nabigkas Ko Na” kapag handa na.</Instructions>
     <View style={styles.pronunciation}>
-      <Text accessibilityRole="header" style={styles.spokenWord}>{item.word}</Text>
-      <Text style={puzzleText.caption}>{item.form}</Text>
+      <WordButton large word={item.word} onPress={() => show({ word: item.word, definition: item.definition || item.context })} />
+      <Text style={puzzleText.caption}>{item.form || "Pangngalan"}</Text>
       <View style={styles.syllables}>
         <Text style={puzzleText.caption}>Pagpapantig</Text>
         <Text style={puzzleText.heading}>{syllables}</Text>
@@ -85,10 +77,12 @@ const crossword = crosswordGrid(vocabularyClues);
 const directionLabels = { across: "Pahalang", down: "Pababa" };
 
 export function DefinitionCrossword({ onComplete, completeLabel }: ActivityProps) {
-  const [current, setCurrent] = useState<Clue>(vocabularyClues[0]);
-  const [letters, setLetters] = useState<Record<string, string>>({});
-  const [answer, setAnswer] = useState("");
-  const [solved, setSolved] = useState<string[]>([]);
+  const { show, dialog } = useDefinition();
+  const [zoom, setZoom] = useState(false);
+  const [current, setCurrent] = useCheckpoint<Clue>("current",vocabularyClues[0]);
+  const [letters, setLetters] = useCheckpoint<Record<string, string>>("letters",{});
+  const [answer, setAnswer] = useCheckpoint("answer","");
+  const [solved, setSolved] = useCheckpoint<string[]>("solved",[]);
   const [feedback, setFeedback] = useState<{ message: string; tone: "correct" | "wrong" | "guide" }>();
   const locked = new Set(Object.keys(letters));
   const preview = writeClue(current, answer, letters, locked);
@@ -101,11 +95,13 @@ export function DefinitionCrossword({ onComplete, completeLabel }: ActivityProps
     setFeedback(undefined);
   }
 
+  const record=useSubmission();
   function check() {
     if (answer.length !== current.answer.length) {
       setFeedback({ message: "Punan muna ang lahat ng titik.", tone: "guide" });
       return;
     }
+    record?.(answer,current.answer,answer===current.answer);
     if (answer !== current.answer) {
       setFeedback({ message: `${gameLabels.retry} Balikan ang depinisyon.`, tone: "wrong" });
       return;
@@ -119,8 +115,10 @@ export function DefinitionCrossword({ onComplete, completeLabel }: ActivityProps
   }
 
   return <>
+    {dialog}
     <PuzzleProgress count={solved.length} total={vocabularyClues.length} label="nasagutang depinisyon" />
-    <Text style={puzzleText.body}>Piliin ang isang depinisyon sa ibaba. Isulat ang salitang tinutukoy nito.</Text>
+    <Instructions>Pumili ng depinisyon. I-type ang buong salita at pindutin ang “Suriin ang Sagot”. Pindutin ang nasagutang salita para balikan ang kahulugan.</Instructions>
+    <GameGrid onZoom={setZoom} columns={crossword.columns}>
     <View style={[styles.board, styles.crossword]}>
       {Array.from({ length: crossword.rows }, (_, row) => (
         <View key={row} style={styles.gridRow}>
@@ -136,13 +134,14 @@ export function DefinitionCrossword({ onComplete, completeLabel }: ActivityProps
               accessibilityLabel={`Hilirang ${row + 1}, kolum ${column + 1}, ${preview[key] || "walang titik"}`}
               onPress={() => next && choose(next)}
             >
-              {cell.number !== undefined && <Text style={styles.number}>{cell.number}</Text>}
-              <Text style={puzzleText.label}>{preview[key] ?? ""}</Text>
+              {cell.number !== undefined && <Text maxFontSizeMultiplier={1.2} style={[styles.number, zoom && { fontSize: 13 }]}>{cell.number}</Text>}
+              <Text maxFontSizeMultiplier={1.35} style={[styles.gridLetter, zoom && styles.largeLetter]}>{preview[key] ?? ""}</Text>
             </Pressable>;
           })}
         </View>
       ))}
     </View>
+    </GameGrid>
     {!done && <View style={styles.card}>
       <Text accessibilityRole="header" style={puzzleText.heading}>{current.number}. {directionLabels[current.direction]}</Text>
       <Text style={puzzleText.body}>{current.clue}</Text>
@@ -165,11 +164,13 @@ export function DefinitionCrossword({ onComplete, completeLabel }: ActivityProps
           <Text accessibilityRole="header" style={puzzleText.heading}>{directionLabels[direction]}</Text>
           {vocabularyClues.filter((clue) => clue.direction === direction).map((clue) => {
             const correct = solved.includes(clueId(clue));
-            return <Pressable key={clueId(clue)} disabled={correct}
-              accessibilityRole="button" accessibilityState={{ selected: clue === current && !done, disabled: correct }}
-              style={[styles.clue, clue === current && !done && styles.selected, correct && styles.found]}
+            if (correct) return <WordButton key={clueId(clue)} found word={clue.answer}
+              onPress={() => show({ word: clue.answer, definition: clue.clue })} />;
+            return <Pressable key={clueId(clue)}
+              accessibilityRole="button" accessibilityState={{ selected: clue === current }}
+              style={[styles.clue, clue === current && styles.selected]}
               onPress={() => choose(clue)}
-            ><Text style={puzzleText.body}>{correct ? "✓ " : ""}{clue.number}. {clue.clue}</Text></Pressable>;
+            ><Text style={puzzleText.body}>{clue.number}. {clue.clue}</Text></Pressable>;
           })}
         </View>
       ))}
@@ -179,11 +180,14 @@ export function DefinitionCrossword({ onComplete, completeLabel }: ActivityProps
 }
 
 export function SynonymHunt({ onComplete, completeLabel }: ActivityProps) {
-  const [index, setIndex] = useState(0);
+  const { show, dialog } = useDefinition();
+  const [index, setIndex] = useCheckpoint("index",0);
   const { item, grid, answer } = synonymHunts[index];
+  const [zoom, setZoom] = useState(false);
   const [start, setStart] = useState<Cell | null>(null);
-  const [found, setFound] = useState<Cell[]>([]);
+  const [found, setFound] = useCheckpoint<Cell[]>("found",[]);
   const [feedback, setFeedback] = useState("");
+  const record=useSubmission();
   const last = index === synonymHunts.length - 1;
 
   function select(cell: Cell) {
@@ -194,6 +198,7 @@ export function SynonymHunt({ onComplete, completeLabel }: ActivityProps) {
     }
     setStart(null);
     const selection = selectionToWord(grid, start, cell);
+    if(selection)record?.(selection.word,answer,selection.word===answer||[...selection.word].reverse().join("")===answer);
     if (selection && (selection.word === answer || [...selection.word].reverse().join("") === answer)) {
       setFound(selection.cells);
       setFeedback(`Tama! Ang ${answer} ay kasingkahulugan ng ${item.word}.`);
@@ -203,8 +208,15 @@ export function SynonymHunt({ onComplete, completeLabel }: ActivityProps) {
   }
 
   return <>
+    {dialog}
     <PuzzleProgress count={index + 1} total={synonymHunts.length} label="hanap-salita" />
-    <Text style={puzzleText.body}>Hanapin ang kasingkahulugan. Pindutin ang una at huling titik ng salita sa hanay.</Text>
+    <Instructions>Pindutin ang salita para basahin ang kahulugan. Hanapin ang kasingkahulugan nito sa mga titik, pahalang, patayo o pahilis. Pindutin ang una at huling titik, kahit pabalik.</Instructions>
+    <View style={[styles.card, styles.antonym]}>
+      <WordButton large word={item.word} onPress={() => show({ word: item.word, definition: item.definition || item.context })} />
+      <Text style={puzzleText.body}>Kasalungat na pahiwatig</Text>
+      <Text style={puzzleText.label}>{item.antonym}</Text>
+    </View>
+    <GameGrid onZoom={setZoom} columns={grid.length}>
     <View style={[styles.board, styles.hunt]}>
       {grid.map((row, r) => (
         <View key={r} style={styles.gridRow}>
@@ -216,16 +228,13 @@ export function SynonymHunt({ onComplete, completeLabel }: ActivityProps) {
               accessibilityLabel={`${letter}, hilirang ${r + 1}, kolum ${column + 1}`}
               accessibilityState={{ selected: active || correct, disabled: found.length > 0 }} disabled={found.length > 0}
               style={[styles.cell, active && styles.selected, correct && styles.found]} onPress={() => select(cell)}
-            ><Text style={styles.gridLetter} maxFontSizeMultiplier={1.35}>{letter}</Text></Pressable>;
+            ><Text style={[styles.gridLetter, zoom && styles.largeLetter]} maxFontSizeMultiplier={1.35}>{letter}</Text></Pressable>;
           })}
         </View>
       ))}
     </View>
-    <View style={[styles.card, styles.antonym]}>
-      <Text accessibilityRole="header" style={puzzleText.heading}>{item.word}</Text>
-      <Text style={puzzleText.body}>Kasalungat na pahiwatig</Text>
-      <Text style={puzzleText.label}>{item.antonym}</Text>
-    </View>
+    </GameGrid>
+    {found.length > 0 && <WordButton found word={answer} onPress={() => show({ word: answer, definition: synonymHunts[index].meaning })} />}
     {feedback !== "" && <AnswerNotice message={feedback} tone={found.length > 0 ? "correct" : start ? "guide" : "wrong"} />}
     {found.length > 0 && <PuzzleButton onPress={() => {
       if (last) onComplete();
@@ -239,15 +248,19 @@ export function SynonymHunt({ onComplete, completeLabel }: ActivityProps) {
 }
 
 export function ContextWords({ onComplete, completeLabel }: ActivityProps) {
-  const [index, setIndex] = useState(0);
-  const [choice, setChoice] = useState("");
+  const { show, dialog } = useDefinition();
+  const [index, setIndex] = useCheckpoint("index",0);
+  const [choice, setChoice] = useCheckpoint("choice","");
   const { item, lines, prompt } = contextRounds[index];
+  const record=useSubmission();
   const correct = choice === item.word.toLowerCase();
   const last = index === contextRounds.length - 1;
 
   return <>
+    {dialog}
     <PuzzleProgress count={index + 1} total={contextRounds.length} label="saknong" />
-    <Text style={puzzleText.body}>{prompt} Pindutin ang salita sa saknong.</Text>
+    <Instructions>Basahin ang tanong at saknong. Pindutin ang anumang salita para makita ang kahulugan. Piliin ang “Gamitin bilang sagot” kung ito ang sagot mo, o “Isara” para magpatuloy sa pagbasa.</Instructions>
+    <Text style={puzzleText.body}>{prompt}</Text>
     <View style={[styles.card, styles.poem]}>
       <Text accessibilityRole="header" style={puzzleText.heading}>Florante at Laura · Saknong {item.stanza}</Text>
       {lines.map((line) => (<View key={line} style={styles.verse}>
@@ -255,9 +268,13 @@ export function ContextWords({ onComplete, completeLabel }: ActivityProps) {
           const token = word.replace(/[^\p{L}]/gu, "").toLowerCase();
           const selected = token === choice;
           return <Pressable key={index} accessibilityRole="button" accessibilityLabel={word}
-            accessibilityState={{ selected, disabled: correct }} disabled={correct}
+            accessibilityState={{ selected }} accessibilityHint="Buksan ang kahulugan ng salita"
             style={[styles.verseWord, selected && (correct ? styles.found : styles.incorrect)]}
-            onPress={() => setChoice(token)}
+            onPress={() => show({
+              word: word.replace(/[,.;]$/, ""),
+              definition: verseMeaning(word, item),
+              answer: correct ? undefined : () => {record?.(token,item.word,token===item.word.toLowerCase());setChoice(token)},
+            })}
           ><Text style={styles.verseText}>{word}</Text></Pressable>;
         })}
       </View>))}
@@ -279,10 +296,9 @@ export function ContextWords({ onComplete, completeLabel }: ActivityProps) {
 const styles = StyleSheet.create({
   card: { ...surface, padding: 14, gap: 8 },
   pronunciation: { ...surface, borderBottomColor: colors.yellowEdge, padding: 16, gap: 8 },
-  spokenWord: { fontFamily: readingFont, fontSize: 33, lineHeight: 41, color: puzzle.ink },
   syllables: { backgroundColor: puzzle.paper, borderRadius: 9, padding: 9, marginVertical: 3 },
-  board: { width: "100%", alignSelf: "center", maxWidth: 450, gap: 3 },
-  crossword: { maxWidth: 340, backgroundColor: puzzle.lilac, padding: 8, borderRadius: 13 },
+  board: { width: "100%", alignSelf: "center", gap: 3 },
+  crossword: { backgroundColor: puzzle.lilac, padding: 8, borderRadius: 13 },
   hunt: { backgroundColor: puzzle.lilac, padding: 7, borderRadius: 13 },
   antonym: { borderLeftWidth: 4, borderLeftColor: puzzle.sunshine },
   poem: { borderLeftWidth: 4, borderLeftColor: puzzle.grape },
@@ -293,13 +309,14 @@ const styles = StyleSheet.create({
   found: { backgroundColor: puzzle.mint },
   incorrect: { backgroundColor: puzzle.blush },
   number: { position: "absolute", left: 3, top: 1, color: puzzle.grape, fontSize: 10 },
-  gridLetter: { color: puzzle.ink, fontSize: 15, fontWeight: "700" },
+  largeLetter: { fontSize: 24 },
+  gridLetter: { color: puzzle.ink, fontSize: 17, fontWeight: "700" },
   input: { ...puzzleText.body, minHeight: 49, padding: 9, borderWidth: 2, borderColor: puzzle.lilac, backgroundColor: puzzle.paper, borderRadius: 12 },
   notice: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 12, backgroundColor: puzzle.lilac },
   noticeCopy: { flex: 1 },
   clues: { gap: 5 },
   clue: { borderRadius: 8, padding: 9, minHeight: 44, justifyContent: "center" },
   verse: { flexDirection: "row", flexWrap: "wrap", columnGap: 3 },
-  verseWord: { paddingHorizontal: 3, minHeight: 40, justifyContent: "center", borderRadius: 5 },
+  verseWord: { paddingHorizontal: 3, maxWidth: "100%", minHeight: 48, justifyContent: "center", borderRadius: 5 },
   verseText: { color: puzzle.ink, fontFamily: readingFont, fontSize: 17, lineHeight: 24 },
 });

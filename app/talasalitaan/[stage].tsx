@@ -1,4 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
+import {VocabPractice} from "../../src/components/VocabPractice";
 import { Text } from "react-native";
 import { puzzle } from "../../src/components/PuzzleScreen";
 import { Screen } from "../../src/components/Screen";
@@ -10,7 +11,7 @@ import { useAppStore } from "../../src/store";
 const activities = [Pronunciation, DefinitionCrossword, SynonymHunt, ContextWords];
 
 export default function VocabularyActivity() {
-  const { stage: param } = useLocalSearchParams<{ stage: string }>();
+  const { stage: param,practice } = useLocalSearchParams<{ practice?:string;stage: string }>();
   const ready = useAppStore((state) => state.ready);
   const player = useAppStore((state) => state.player);
   const stage = Number(param);
@@ -27,8 +28,8 @@ export default function VocabularyActivity() {
   }
 
   return <Screen key={`${player.id}:${stage}`} background={puzzle.paper}>
-    <ScreenHeader title={info.title} subtitle={info.detail}
-      backLabel="Bumalik sa Talasalitaan" back={() => router.dismissTo("/talasalitaan")} />
-    <Activity onComplete={finish} completeLabel={stage === 1 ? "Nabigkas Ko Na" : "Tapusin ang Laro"} />
+    <ScreenHeader title={info.title} subtitle={practice==="yes"?"Mode ng Pagsasanay":info.detail}
+      backLabel="Bumalik sa Talasalitaan" back={() => router.dismissTo(practice==="yes"?"/levels":"/talasalitaan")} />
+    {practice==="yes"?<VocabPractice key={player.id+stage} owner={player.id} stage={stage} back={()=>router.dismissTo("/levels")}>{end=><Activity onComplete={end} completeLabel={stage===1?"Nabigkas Ko Na":"Tapusin ang Pagsasanay"}/>}</VocabPractice>:<Activity onComplete={finish} completeLabel={stage === 1 ? "Nabigkas Ko Na" : "Tapusin ang Laro"} />}
   </Screen>;
 }

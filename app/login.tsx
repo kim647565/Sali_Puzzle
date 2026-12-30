@@ -6,7 +6,8 @@ import { LetterTiles } from "../src/components/LetterTiles";
 import { PinInput } from "../src/components/PinInput";
 import { PuzzleButton, puzzle, puzzleText } from "../src/components/PuzzleScreen";
 import { Screen } from "../src/components/Screen";
-import { validPin } from "../src/profilePins";
+import { Forgot } from "../src/components/Account";
+import { validPin,pinError } from "../src/profilePins";
 import { useAppStore } from "../src/store";
 import { colors, surface } from "../src/theme";
 
@@ -54,21 +55,23 @@ export default function Login() {
       return;
     }
     if (creatingPin && confirmation !== pin) {
+      clearPin();
       setError("Magkaiba ang dalawang PIN. Ilagay muli ang kumpirmasyon.");
       return;
     }
+    clearPin();
     const store = useAppStore.getState();
     try {
       if (role === "teacher") {
         if (!store.enterTeacher(pin, !teacherConfigured)) {
-          setError("Hindi nabuksan ang account ng guro. Suriin ang PIN.");
+          setError(pinError(""));
           return;
         }
         router.dismissTo("/teacher");
       } else {
         const signedIn = existing ? store.setPlayer(existing.id, pin) : store.createPlayer(nickname, pin);
         if (!signedIn) {
-          setError(existing ? "Mali ang PIN ng mag-aaral." : "May gumagamit na ng palayaw na ito. Pumili ng ibang palayaw.");
+          setError(existing ? pinError(existing.id) : "May gumagamit na ng palayaw na ito. Pumili ng ibang palayaw.");
           return;
         }
         router.dismissTo("/home");
@@ -114,6 +117,7 @@ export default function Login() {
         : <>
           <PinInput label={creatingPin ? "Bagong 6-digit PIN" : "6-digit PIN"} value={pin}
             onChange={(value) => { setPin(value); setError(""); }} onSubmit={creatingPin ? undefined : enter} />
+          {!creatingPin && <Forgot key={role+student} teacher={role==="teacher"} clear={clearPin}/>}
           {creatingPin && <PinInput label="Kumpirmahin ang PIN" value={confirmation}
             onChange={(value) => { setConfirmation(value); setError(""); }} onSubmit={enter} />}
           <PuzzleButton onPress={enter} disabled={!ready}>{creatingPin ? "I-save ang Account" : "Pumasok"}</PuzzleButton>

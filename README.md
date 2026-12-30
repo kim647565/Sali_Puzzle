@@ -1,5 +1,42 @@
 # MASTER DEVELOPMENT PROMPT — SALI PUZZLE
 
+## Offline classroom update — SQLite 5
+
+Build a fresh Android development client or APK before using this update. Existing binaries need the native Expo modules for local authentication, crypto, document picking and printing. The app continues to use Expo Router, Zustand, SQLite and SecureStore. Use Node 24 for the SQLite tests. Run `npm ci` and `npx expo run:android` with the Android SDK installed. Keep the original application ID and signing key when upgrading. Do not uninstall the old app or clear its data.
+
+### Para sa guro
+
+1. Sa pinagsasaluhang aparato, likhain muna ang account ng guro bago ipagamit sa mga mag-aaral. Sa **Talaan ng Guro → Pagbawi ng PIN**, ilagay ang PIN at piliin ang **Kodigo lamang**. Isulat at itago ang kodigo sa hiwalay at ligtas na lugar. Pinapalitan nito ang naunang kodigo. Sa sariling aparato lamang piliin ang lock ng aparato. Maaaring makapagpalit ng PIN ang sinumang may pahintulot sa lock na iyon.
+2. Piliin ang **Nakalimutan ang PIN?** sa pagpasok. Gamitin ang kodigo o ang naunang pinahintulutang personal na aparato at kumpirmahin ang bagong PIN. Pagkatapos, pumasok muli at gumawa ng bagong kodigo. Walang awtomatikong pagbawi kapag walang naitakdang paraan. Mananatili ang mga tala. Pagkatapos ng limang sunod na maling PIN, maghintay ng 60 segundo.
+3. Sa **Mga Mag-aaral**, magdagdag o maghanap gamit ang pangalan, palayaw, baitang o seksyon. Pindutin ang katayuan o ayos upang magpalit. Piliin ang pangalan upang mag-edit, magtakda o mag-reset ng PIN, mag-archive o magbalik. Hindi nawawala ang mga tala kapag nag-archive. Sa pagbura, suriin ang ID at babala, ilagay ang PIN ng guro at kumpirmahin. Tingnan ang **Kasaysayan ng mga Gawain**.
+4. Buksan ang **Detalyadong Pagsusuri at PDF** sa klase o sa napiling mag-aaral. Sa **Mga Ayos ng Ulat**, ilagay ang paaralan, guro at mga hangganan ng tagapagpahiwatig. Salain ayon sa pangkat, aralin, antas, petsa o laro. Pindutin ang pamagat upang magpalit ng uri ng ulat. I-save, i-print o ibahagi ang PDF. Nananatili ang CSV sa itaas.
+5. Sa **Pamamahala ng mga Tala**, gumamit ng hiwalay na mahabang parirala na may 12 o higit pang karakter. Piliin ang **Gumawa ng Backup** at pumili ng folder. Magtabi ng kopya sa ligtas na lugar. Hindi mababawi ang nilalaman kung mawala ang parirala.
+6. Sa pagbabalik, ilagay ang parirala at piliin ang **Ibalik ang Backup** at ang .salibackup file. Suriin ang mga ID. Sa pagsasama, mananatili ang mga lokal na profile at idaragdag ang mga bagong tala. Sa pagpapalit, maglagay muli ng parirala para sa pangkaligtasang kopya, patunayan ang PIN at pumili ng folder. Kasama sa pagpapalit ang pagbura ng mga lokal na profile na wala sa backup. Magtakda ng bagong PIN sa bawat naibalik na profile gamit ang **I-reset ang PIN**. Sa bagong aparato, gumawa muna ng lokal na account ng guro.
+7. Para sa .salirecord, piliin ang **Mag-import ng Tala ng Mag-aaral**. Tiyakin nang hiwalay ang ID, pinagmulan at mga puntos bago pagtibayin. Kapag tinanggap, isasama ang mga laro sa opisyal na tala. Maaaring mag-export ng isang profile sa parehong menu. Lumabas sa account pagkatapos gamitin.
+
+### Para sa mag-aaral
+
+- Pumasok gamit ang palayaw at PIN. Sa **Mga Ayos**, piliin ang **Palitan ang PIN**. Kung nakalimutan ito, lumapit sa guro. Maaari pa ring ulitin ang kasalukuyang palaisipan.
+- Sa **Mga Antas → Pagsasanay**, pumili ng laro o dating pagkakamali. Piliin muli ang parehong gawain upang ipagpatuloy. Sa resulta o pinalawak na tala ng laro, piliin ang **Balikan ang mga Maling Sagot**. Maaaring kulang ang detalye ng mga lumang sagot.
+- Sa mga tala, piliin ang **Ibahagi ang Aking mga Tala**. Pumili ng Bluetooth o Quick Share kung mayroon, o mag-save sa folder at ilipat gamit ang USB. May personal na impormasyon ang file. Ibigay lamang ito sa guro.
+
+### Implementation and verification
+
+Version 5 adds profiles, a pending-PIN gate, activity history, practice snapshots, answer references, report settings and import receipts. The existing player, level, attempt, preference and vocabulary rows stay in place. Missing grade and section remain blank. PINs and recovery settings live in SecureStore. Never share a classroom device before the first teacher has registered.
+
+Full backups use scrypt and XChaCha20-Poly1305 with fresh salt and nonce. They exclude SecureStore. Student records are readable JSON with a SHA-256 checksum for corruption detection. They do not establish device identity. No device enrollment or trusted signing infrastructure exists in this project. Matching names alone never link accounts. Merge rejects conflicting identities and duplicate attempts are skipped. Replacement runs in a SQLite transaction after a safety copy. Use a trusted backup source.
+
+Official analytics use completed attempts, cumulative points and best stars per level. Accuracy weights submissions equally. Completion divides distinct finishers by distinct participants. Time and hints belong to the entire round. Historical logs without references cannot establish a particular clue or word. Date filters use stored ISO dates. Practice stays separate. Pronunciation is self-paced and has no automatic correctness rating.
+
+Run `npm run typecheck`, `npm run lint`, `npm test -- --runInBand` and `npx expo export --platform android`. Jest uses Node SQLite in memory and mocks native credentials and authentication. Verify a signed upgrade on a test Android device in airplane mode, including process restart during cooldown, recovery cancellation, official and practice resume, audio, Android back, small-screen keyboard, file picker cancellation, fresh-device restore, sharing and multipage PDF printing. Print service support determines pagination and page numbers.
+
+### Windows native build
+
+The bundled Ninja in Android SDK CMake 3.22.1 can fail when a generated Reanimated or Gesture Handler path exceeds 260 characters. From the android folder, use the optional init script with `.\gradlew.bat :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2 -I short-paths.gradle` for an x86_64 emulator. The script limits the CMake object path and shortens one generated directory. This test build uses the existing debug signing configuration. Keep it separate from a production build.
+
+### Original project notes
+
+
 ## Run and verify the app
 
 Use Node.js 24 for the automated SQLite tests and an Android emulator or phone with Expo Go for SDK 58. Use the matching Expo SDK when building the standalone app. [Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/)
@@ -811,7 +848,7 @@ Implement:
 - About SALI PUZZLE
 - Application version
 - Reset current puzzle
-- Reset player progress with confirmation
+- Teacher-only progress reset with PIN verification and final confirmation
 
 All settings must persist locally.
 

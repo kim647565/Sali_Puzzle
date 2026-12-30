@@ -1,5 +1,5 @@
 const { levels } = require("../src/data/levels");
-const { crosswordGrid, clueCells, writeClue } = require("../src/engines/crossword");
+const { crosswordGrid, clueCells, clueInput, writeClue } = require("../src/engines/crossword");
 const { findWordStart, generateGrid, selectionToWord } = require("../src/engines/wordHunt");
 const { roundFeedback, scoreRound } = require("../src/engines/round");
 
@@ -43,6 +43,35 @@ test("grid generation is reproducible and rejects words that cannot fit", () => 
   expect(() => generateGrid(["HYPOTHESIS"], 5, 4)).toThrow();
   expect(selectionToWord(levels[0].grid, { row: 0, column: 0 }, { row: 2, column: 1 })).toBeNull();
   expect(selectionToWord(levels[0].grid, { row: 0, column: 0 }, { row: 0, column: 10 })).toBeNull();
+});
+
+test("a final crossing and a hint leave room to type and correct the word", () => {
+  const clue = levels[0].clues.find((item) => item.answer === "TULA");
+  const cells = clueCells(clue);
+  const last = cells[3].key;
+  const locked = new Set([last]);
+  let letters = { [last]: "A" };
+  expect(clueInput(cells, letters, locked)).toBe("");
+  letters[cells[0].key] = "T";
+  expect(clueInput(cells, letters, locked)).toBe("T");
+  for (const text of ["TI", "TIL", "TILA", "TIL", "TI", "T", "TU", "TUL", "TULA"]) {
+    letters = writeClue(clue, text, letters, locked);
+    expect(clueInput(cells, letters, locked, text.length)).toBe(text);
+    expect(letters[last]).toBe("A");
+  }
+});
+
+test("backspace moves across locked letters without deleting them", () => {
+  const clue = levels[0].clues.find((item) => item.answer === "TULA");
+  const cells = clueCells(clue);
+  const locked = new Set([cells[0].key, cells[2].key]);
+  let letters = writeClue(clue, "TULA", {}, new Set());
+  for (const text of ["TUL", "TU", "T", "", "T", "TU", "TUL", "TULA"]) {
+    letters = writeClue(clue, text, letters, locked);
+    expect(clueInput(cells, letters, locked, text.length)).toBe(text);
+    expect(letters[cells[0].key]).toBe("T");
+    expect(letters[cells[2].key]).toBe("L");
+  }
 });
 
 test("writing to a crossing cannot overwrite a locked letter", () => {

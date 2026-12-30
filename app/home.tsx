@@ -37,7 +37,7 @@ export default function Home() {
 
   const completed = levels.filter((level) => progress[level.id]?.status === "COMPLETED");
   const next = levels.find((level) => isLevelUnlocked(level, progress) && progress[level.id]?.status !== "COMPLETED");
-  const ongoing = round && !round.result ? getLevel(round.levelId) : undefined;
+  const ongoing = round && !round.practice && !round.result ? getLevel(round.levelId) : undefined;
   const crosswordReady = !!round && !!ongoing && ongoing.huntWords.every((word) => round.found[word]);
   const points = total?.playerId === player.id ? total.points : 0;
   const featured = ongoing ?? next;

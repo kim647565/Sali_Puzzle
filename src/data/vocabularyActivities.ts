@@ -16,11 +16,15 @@ function entry(stanza: number, word: string) {
 }
 
 export const pronunciation = [
-  { item: entry(1, "Mapanglaw"), syllables: "ma-pang-law" },
-  { item: entry(4, "Masangsang"), syllables: "ma-sang-sang" },
-  { item: entry(17, "Lugami"), syllables: "lu-ga-mi" },
-  { item: entry(23, "Luhog"), syllables: "lu-hog" },
-  { item: entry(28, "Dalita"), syllables: "da-li-ta" },
+  { item: entry(1, "Mapanglaw"), syllables: "ma-pang-law", recording: () => require("../../assets/audio/dila-diwa/mapanglaw.m4a") },
+  { item: entry(10, "Balantok"), syllables: "ba-lan-tok", recording: () => require("../../assets/audio/dila-diwa/balantok.m4a") },
+  { item: entry(17, "Lugami"), syllables: "lu-ga-mi", recording: () => require("../../assets/audio/dila-diwa/lugami.m4a") },
+  { item: entry(27, "Hinagpis"), syllables: "hi-nag-pis", recording: () => require("../../assets/audio/dila-diwa/hinagpis.m4a") },
+  { item: entry(37, "Panambitan"), syllables: "pa-nam-bi-tan", recording: () => require("../../assets/audio/dila-diwa/panambitan.m4a") },
+  { item: entry(38, "Alingawngaw"), syllables: "a-li-ngaw-ngaw", recording: () => require("../../assets/audio/dila-diwa/alingawngaw.m4a") },
+  { item: entry(44, "Plumahe"), syllables: "plu-ma-he", recording: () => require("../../assets/audio/dila-diwa/plumahe.m4a") },
+  { item: entry(53, "Panimdim"), syllables: "pa-nim-dim", recording: () => require("../../assets/audio/dila-diwa/panimdim.m4a") },
+  { item: entry(64, "Himutok"), syllables: "hi-mu-tok", recording: () => require("../../assets/audio/dila-diwa/himutok.m4a") },
 ];
 
 function clue(number: number, row: number, column: number, direction: Clue["direction"], item: ReturnType<typeof entry>): Clue {
@@ -36,11 +40,11 @@ export const vocabularyClues = [
 ];
 
 export const synonymHunts = [
-  { item: entry(1, "Mapanglaw"), answer: "MALUMBAY" },
-  { item: entry(28, "Dalita"), answer: "HIRAP" },
-  { item: entry(28, "Lilo"), answer: "TAKSIL" },
-  { item: entry(30, "Hapis"), answer: "KALUNGKUTAN" },
-  { item: entry(31, "Sawi"), answer: "BIGO" },
+  { item: entry(1, "Mapanglaw"), answer: "MALUMBAY", meaning: "Malungkot o hindi masaya." },
+  { item: entry(28, "Dalita"), answer: "HIRAP", meaning: "Pagdurusa o kakulangan sa mga pangangailangan." },
+  { item: entry(28, "Lilo"), answer: "TAKSIL", meaning: "Taong sumisira sa tiwala ng iba." },
+  { item: entry(30, "Hapis"), answer: "KALUNGKUTAN", meaning: "Damdamin ng lungkot o dalamhati." },
+  { item: entry(31, "Sawi"), answer: "BIGO", meaning: "Hindi nagtagumpay sa isang hangarin." },
 ].map((round, index) => ({ ...round, grid: generateGrid([round.answer], Math.max(7, round.answer.length), 151 + index * 31) }));
 
 // Verses supplied in the saknong tab of APP REQUIREMENTS.

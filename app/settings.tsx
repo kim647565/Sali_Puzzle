@@ -1,3 +1,4 @@
+import {Account,Panel} from "../src/components/Account";
 import { router } from "expo-router";
 import Constants from "expo-constants";
 import { Alert, StyleSheet, Switch, Text, View } from "react-native";
@@ -30,14 +31,6 @@ export default function Settings() {
     ]);
   }
 
-  function resetProgress() {
-    if (!player) return;
-    Alert.alert("Buburahin ang mga tala ng manlalaro?", `Burahin sa aparatong ito ang mga naitalang laro at puntos ni ${player.nickname}.`, [
-      { text: "Kanselahin", style: "cancel" },
-      { text: "Burahin ang mga Tala", style: "destructive", onPress: () => useAppStore.getState().resetProgress() },
-    ]);
-  }
-
   return <HubScreen active="settings">
     <Text accessibilityRole="header" style={puzzleText.title}>Mga Ayos</Text>
     {player && <View style={styles.profile}>
@@ -57,7 +50,7 @@ export default function Settings() {
       <HubLink icon="help-buoy-outline" tint={puzzle.mint} label={gameLabels.guide} onPress={() => router.push("/how-to-play")} />
       {!player && <HubLink icon="people-outline" label="Pumili ng Manlalaro" onPress={() => router.push("/login")} />}
       {active && <HubLink icon="refresh-outline" tint={puzzle.blush} label="Ulitin ang Kasalukuyang Palaisipan" onPress={resetPuzzle} />}
-      {player && <HubLink icon="trash-outline" tint={puzzle.blush} label="Burahin ang mga Tala ng Manlalaro" onPress={resetProgress} />}
+      {player && <Panel label="Palitan ang PIN"><Account key={player.id}/></Panel>}
       {player && <HubLink icon="log-out-outline" label="Lumabas sa Account" onPress={() => {
         useAppStore.getState().signOut();
         router.dismissTo("/login");

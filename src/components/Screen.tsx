@@ -8,9 +8,9 @@ export function Screen({ children, scroll = true, background = colors.paper, foo
   background?: string;
   footer?: ReactNode;
 }>) {
-  const content = <View style={styles.content}>{children}</View>;
+  const content = <View style={[styles.content, !scroll && { flex: 1 }]}>{children}</View>;
   return <SafeAreaView style={[styles.safe, { backgroundColor: background }]}>
-    {scroll ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>{content}</ScrollView> : content}
+    {scroll ? <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>{content}</ScrollView> : content}
     {footer && <ScreenFooter>{footer}</ScreenFooter>}
   </SafeAreaView>;
 }
@@ -26,7 +26,7 @@ export function Tile({ children, color = colors.white }: PropsWithChildren<{ col
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   scroll: { flexGrow: 1 },
-  content: { flex: 1, width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: 18, paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.md },
+  content: { flexGrow: 1, width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: 18, paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.md },
   footer: { borderTopWidth: 2, borderTopColor: colors.line, backgroundColor: colors.white },
   footerContent: { width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: 18, paddingVertical: spacing.sm },
   tile: { ...surface, padding: spacing.lg },

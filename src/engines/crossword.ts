@@ -32,6 +32,26 @@ export function crosswordGrid(clues: Clue[]) {
   };
 }
 
+// A crossing after a gap belongs on the board, not in the keyboard's text buffer.
+// Keep the typed length separate so backspace can move past a solved crossing.
+export function clueInput(
+  cells: ReturnType<typeof clueCells>,
+  letters: Record<string, string>,
+  locked: Set<string>,
+  typedLength?: number,
+) {
+  let prefix = "";
+  for (const { key } of cells) {
+    if (!letters[key]) break;
+    prefix += letters[key];
+  }
+  if (typedLength !== undefined) return prefix.slice(0, typedLength);
+  while (prefix.length && locked.has(cells[prefix.length - 1].key)) {
+    prefix = prefix.slice(0, -1);
+  }
+  return prefix;
+}
+
 export function writeClue(clue: Clue, answer: string, letters: Record<string, string>, locked: Set<string>) {
   const updated = { ...letters };
   for (const [index, cell] of clueCells(clue).entries()) {

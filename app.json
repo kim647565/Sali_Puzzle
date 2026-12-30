@@ -19,7 +19,8 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-status-bar"
     ],
     "android": {
       "package": "com.salipuzzle.app",

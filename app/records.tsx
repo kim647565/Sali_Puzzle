@@ -1,3 +1,6 @@
+import {ExportRecords} from "../src/components/Files";
+import {Panel} from "../src/components/Account";
+import {Review} from "../src/components/Practice";
 import { useCallback, useRef, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { File, Paths } from "expo-file-system";
@@ -161,6 +164,7 @@ export default function Records() {
             )}
           </View>
           {message !== "" && <Text accessibilityLiveRegion="polite" style={puzzleText.body}>{message}</Text>}
+          <Panel key={player.id} label="Ibahagi ang Aking mga Tala"><ExportRecords id={player.id}/></Panel>
           {attempts.length > 0 || chart.length > 0 ? (
             <>
               <View style={styles.tabs} accessibilityRole="tablist">
@@ -254,6 +258,7 @@ function AttemptRow({ attempt, open, onToggle }: { attempt: Attempt; open: boole
           <Text style={puzzleText.label}>{attempt.crosswordScore.toLocaleString()} puntos</Text>
         </View>
         <Text style={styles.caption}>{attempt.correct} tama · {attempt.wrong} mali · {attempt.hints} pahiwatig</Text>
+        {attempt.status==="COMPLETED" && attempt.wrong>0 && <Review id={attempt.id} levelId={attempt.levelId}/>}
         {attempt.status === "COMPLETED" && <Text style={puzzleText.label}>{attempt.stars} sa 3 bituin</Text>}
       </View>}
     </View>

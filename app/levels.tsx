@@ -10,6 +10,8 @@ import { loadOpenRounds } from "../src/database";
 import { useAppStore } from "../src/store";
 import { colors, fonts, surface } from "../src/theme";
 
+import {Practice} from "../src/components/Practice";
+import {Panel} from "../src/components/Account";
 export default function Levels() {
   const { browse } = useLocalSearchParams<{ browse?: string }>();
   const lessons = browse === "lessons";
@@ -39,6 +41,7 @@ export default function Levels() {
         <TrailMode label="Mga Aralin" active={lessons} onPress={() => router.setParams({ browse: "lessons" })} />
       </View>
 
+      <Panel label="Pagsasanay"><Practice/></Panel>
       {lessons ? <View>
         {Object.entries(lessonCatalog).map(([id, lesson]) => (
           <HubLink key={id} icon={id === "sanggunian" ? "list-outline" : "book-outline"} label={lesson.title}

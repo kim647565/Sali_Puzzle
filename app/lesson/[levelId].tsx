@@ -25,7 +25,7 @@ export default function Lesson() {
 function LessonPages({ level }: { level: Level }) {
   const reading = levelReading[level.id];
   const round = useAppStore((state) => state.round);
-  const ongoing = round?.levelId === level.id && !round.result;
+  const ongoing = round?.levelId === level.id && !round.practice && !round.result;
   function start() {
     const store = useAppStore.getState();
     if (!store.startRound(level.id)) return;

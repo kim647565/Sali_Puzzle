@@ -1,13 +1,34 @@
+import { randomUUID } from "expo-crypto";
 import { create } from "zustand";
 import { Progress } from "./types";
-import { abandonRound, clearProgress, loadAttempts, loadClassActivity, loadClassVocabulary, loadEarnedPoints, loadOpenRounds, loadPlayers, loadPreferences, loadProgress, loadPuzzleMistakes, loadVocabularyCompletions, savePlayer, savePreferences, saveRound, saveVocabularyCompletion, touchPlayer } from "./database";
+import {
+  abandonRound,
+  needsSetup,
+  duplicate,
+  resume,
+  loadAttempts,
+  loadClassActivity,
+  loadClassVocabulary,
+  loadEarnedPoints,
+  loadOpenRounds,
+  loadPlayers,
+  loadPreferences,
+  loadProgress,
+  loadPuzzleMistakes,
+  loadVocabularyCompletions,
+  savePlayer,
+  savePreferences,
+  saveRound,
+  saveVocabularyCompletion,
+  touchPlayer,
+} from "./database";
 import { getLevel, isLevelUnlocked, levels } from "./data/levels";
 import { Cell, selectionToWord } from "./engines/wordHunt";
 import { AnswerLog, type Attempt, Round, roundFeedback, scoreRound } from "./engines/round";
 import { clueId, writeClue } from "./engines/crossword";
 import { defaultPreferences, Preferences } from "./preferences";
 import { vocabularyStages } from "./data/vocabularyActivities";
-import { readStudentPin, readTeacherPin, saveStudentPin, saveTeacherPin, validPin } from "./profilePins";
+import { configured, login, issueStudent, logout, teacherActive, validPin } from "./profilePins";
 
 type Player = { id: string; nickname: string };
 export type StudentReport = {
@@ -32,13 +53,12 @@ type AppState = {
   signOut: () => void;
   enterTeacher: (pin: string, setup: boolean) => boolean;
   studentHasPin: (id: string) => boolean;
-  setLegacyStudentPin: (id: string, pin: string) => boolean;
   studentTotals: () => (Player & { points: number })[];
   classActivity: () => ReturnType<typeof loadClassActivity>;
   classVocabulary: () => ReturnType<typeof loadClassVocabulary>;
   studentReport: (id: string) => StudentReport | undefined;
   setPreference: (key: keyof Preferences, value: boolean) => void;
-  startRound: (levelId: string) => boolean;
+  startRound: (levelId: string, practice?: Round["practice"]) => boolean;
   setClockRunning: (running: boolean) => void;
   checkpoint: () => void;
   setPaused: (paused: boolean) => void;
@@ -48,7 +68,7 @@ type AppState = {
   submitClue: (id: string, answer: string) => "incomplete" | "wrong" | "correct";
   finishRound: (levelId: string) => boolean;
   resetRound: () => void;
-  resetProgress: () => void;
+
   completeVocabularyStage: (stage: number) => boolean;
 };
 
@@ -58,16 +78,16 @@ function playerData(player: Player | null) {
     progress: player ? loadProgress(player.id) : {},
     vocabularyCompleted: player ? loadVocabularyCompletions(player.id).map(({ stage }) => stage) : [],
     preferences: player ? loadPreferences(player.id) : defaultPreferences,
-    round: player ? loadOpenRounds(player.id)[0] ?? null : null,
+    round: player ? (loadOpenRounds(player.id)[0] ?? null) : null,
     clockAt: null,
   };
 }
 
 function newId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  return randomUUID();
 }
 
-export const useAppStore = create<AppState>((set, get) => {
+const store = create<AppState>((set, get) => {
   function save(round: Round, log?: AnswerLog, stop = false) {
     const { clockAt } = get();
     const now = Date.now();
@@ -77,62 +97,63 @@ export const useAppStore = create<AppState>((set, get) => {
   }
 
   return {
-    player: null, ready: false, teacher: false, teacherConfigured: false,
-    players: [], progress: {}, vocabularyCompleted: [], preferences: defaultPreferences, round: null, clockAt: null,
+    player: null,
+    ready: false,
+    teacher: false,
+    teacherConfigured: false,
+    players: [],
+    progress: {},
+    vocabularyCompleted: [],
+    preferences: defaultPreferences,
+    round: null,
+    clockAt: null,
     signOut: () => {
       get().setClockRunning(false);
+      logout();
       set({ ...playerData(null), teacher: false });
     },
     enterTeacher: (pin, setup) => {
       if (!get().ready || !validPin(pin)) return false;
-      const stored = readTeacherPin();
-      if (setup ? stored !== null : stored !== pin) return false;
       get().setClockRunning(false);
-      if (setup) saveTeacherPin(pin);
+      if (!login("", pin, setup)) return false;
       set({ ...playerData(null), teacher: true, teacherConfigured: true });
       return true;
     },
-    studentHasPin: (id) => readStudentPin(id) !== null,
-    setLegacyStudentPin: (id, pin) => {
-      if (!get().teacher || !validPin(pin) || !get().players.some((p) => p.id === id) || readStudentPin(id) !== null) return false;
-      saveStudentPin(id, pin);
-      return true;
-    },
+    studentHasPin: (id) => configured(id) && !needsSetup(id),
     setPlayer: (id, pin) => {
-      const player = get().players.find((p) => p.id === id);
-      if (!player || !validPin(pin)) return false;
-      const stored = readStudentPin(id);
-      if (stored === null ? get().teacherConfigured : stored !== pin) return false;
+      const player = loadPlayers().find((p) => p.id === id);
+      if (!player || needsSetup(id)) return false;
       get().setClockRunning(false);
-      if (stored === null) saveStudentPin(id, pin);
+      if (!login(id, pin, !configured(id))) return false;
       touchPlayer(player.id);
       set({ ...playerData(player), teacher: false });
       return true;
     },
     createPlayer: (nickname, pin) => {
       const normalized = nickname.trim();
-      if (!get().ready || !normalized || !validPin(pin) || get().players.some((item) => item.nickname.toLowerCase() === normalized.toLowerCase())) return false;
+      if (!get().ready || !normalized || !validPin(pin) || duplicate(normalized)) return false;
       get().setClockRunning(false);
-      const player = { id: newId(), nickname: normalized };
-      saveStudentPin(player.id, pin);
+      const player = { id: issueStudent(pin), nickname: normalized };
+
       savePlayer(player.id, player.nickname);
+      login(player.id, pin, false);
       set((state) => ({ ...playerData(player), teacher: false, players: [player, ...state.players] }));
       return true;
     },
-    studentTotals: () => get().teacher
-      ? get().players.map((player) => ({ ...player, points: loadEarnedPoints(player.id) }))
-      : [],
-    classActivity: () => get().teacher ? loadClassActivity() : null,
-    classVocabulary: () => get().teacher ? loadClassVocabulary() : [],
+    studentTotals: () =>
+      teacherActive() ? get().players.map((player) => ({ ...player, points: loadEarnedPoints(player.id) })) : [],
+    classActivity: () => (teacherActive() ? loadClassActivity() : null),
+    classVocabulary: () => (teacherActive() ? loadClassVocabulary() : []),
     studentReport: (id) => {
-      if (!get().teacher || !get().players.some((p) => p.id === id)) return undefined;
+      if (!teacherActive()) return undefined;
       const progress = loadProgress(id);
       return {
         points: loadEarnedPoints(id),
         completedLevels: levels.filter((level) => progress[level.id]?.status === "COMPLETED").length,
         vocabularyCompleted: loadVocabularyCompletions(id),
         attempts: loadAttempts(id).map((attempt) => ({
-          ...attempt, feedback: attempt.status === "COMPLETED" ? roundFeedback(attempt, loadPuzzleMistakes(id, attempt.id)) : "",
+          ...attempt,
+          feedback: attempt.status === "COMPLETED" ? roundFeedback(attempt, loadPuzzleMistakes(id, attempt.id)) : "",
         })),
       };
     },
@@ -143,17 +164,31 @@ export const useAppStore = create<AppState>((set, get) => {
       savePreferences(player.id, updated);
       set({ preferences: updated });
     },
-    startRound: (levelId) => {
-      const { player, progress, round } = get();
+    startRound: (levelId, practice) => {
+      const { player, round } = get();
       const level = getLevel(levelId);
-      if (!player || !level || !isLevelUnlocked(level, progress)) return false;
-      if (round?.levelId === levelId && !round.result) return true;
+      if (!player || !level || !isLevelUnlocked(level, loadProgress(player.id))) return false;
+      if (round?.levelId === levelId && round.practice === practice && !round.result) return true;
       get().setClockRunning(false);
-      const existing = loadOpenRounds(player.id).find((item) => item.levelId === levelId);
-      save(existing ?? {
-        id: newId(), playerId: player.id, levelId, startedAt: new Date().toISOString(),
-        elapsedMs: 0, paused: false, found: {}, solved: [], letters: {}, wrong: 0, hints: 0,
-      });
+      const existing = practice
+        ? resume(player.id, practice + levelId)
+        : loadOpenRounds(player.id).find((item) => item.levelId === levelId);
+      save(
+        existing ?? {
+          practice,
+          id: newId(),
+          playerId: player.id,
+          levelId,
+          startedAt: new Date().toISOString(),
+          elapsedMs: 0,
+          paused: false,
+          found: {},
+          solved: [],
+          letters: {},
+          wrong: 0,
+          hints: 0,
+        },
+      );
       return true;
     },
     setClockRunning: (running) => {
@@ -173,18 +208,37 @@ export const useAppStore = create<AppState>((set, get) => {
     submitWord: (start, end) => {
       const { round } = get();
       const level = round && getLevel(round.levelId);
-      if (!round || !level || round.result || round.paused || Object.keys(round.found).length === level.huntWords.length) return "invalid";
+      if (
+        !round ||
+        !level ||
+        round.result ||
+        round.paused ||
+        Object.keys(round.found).length === level.huntWords.length
+      )
+        return "invalid";
+      if (round.practice === "cross") return "invalid";
       if (level.difficulty === "Easy" && start.row !== end.row && start.column !== end.column) return "invalid";
       const selection = selectionToWord(level.grid, start, end);
       if (!selection) return "invalid";
       const reverse = [...selection.word].reverse().join("");
       const word = level.huntWords.includes(selection.word) ? selection.word : reverse;
       if (!level.huntWords.includes(word)) {
-        save({ ...round, wrong: round.wrong + 1 }, { stage: "word-hunt", answer: selection.word, correct: false });
+        save(
+          { ...round, wrong: round.wrong + 1 },
+          {
+            stage: "word-hunt",
+            answer: selection.word,
+            reference: level.huntWords.filter((w) => !round.found[w]).join("|"),
+            correct: false,
+          },
+        );
         return "wrong";
       }
       if (round.found[word]) return "duplicate";
-      save({ ...round, found: { ...round.found, [word]: selection.cells } }, { stage: "word-hunt", answer: selection.word, correct: true });
+      save(
+        { ...round, found: { ...round.found, [word]: selection.cells } },
+        { stage: "word-hunt", answer: selection.word, reference: word, correct: true },
+      );
       return "correct";
     },
     useHint: () => {
@@ -198,26 +252,51 @@ export const useAppStore = create<AppState>((set, get) => {
     submitClue: (id, answer) => {
       const { round } = get();
       const level = round && getLevel(round.levelId);
-      if (!round || !level || round.result || round.paused || !level.huntWords.every((word) => round.found[word])) return "incomplete";
+      if (
+        !round ||
+        !level ||
+        round.result ||
+        round.paused ||
+        round.practice === "hunt" ||
+        (round.practice !== "cross" && !level.huntWords.every((word) => round.found[word]))
+      )
+        return "incomplete";
       const clue = level.clues.find((item) => clueId(item) === id);
       if (!clue || answer.length !== clue.answer.length) return "incomplete";
       if (round.solved.includes(id)) return "correct";
       const correct = answer === clue.answer;
-      save(correct
-        ? { ...round, solved: [...round.solved, id], letters: writeClue(clue, answer, round.letters, new Set()) }
-        : { ...round, wrong: round.wrong + 1 }, { stage: "crossword", answer, correct });
+      save(
+        correct
+          ? { ...round, solved: [...round.solved, id], letters: writeClue(clue, answer, round.letters, new Set()) }
+          : { ...round, wrong: round.wrong + 1 },
+        { stage: "crossword", answer, correct, reference: id },
+      );
       return correct ? "correct" : "wrong";
     },
     finishRound: (levelId) => {
       const { player, round, progress } = get();
       const level = getLevel(levelId);
       if (!player || !level || round?.playerId !== player.id || round.levelId !== levelId) return false;
-      if (!level.huntWords.every((word) => round.found[word]) || !level.clues.every((clue) => round.solved.includes(clueId(clue)))) return false;
+      if (
+        (round.practice !== "cross" && !level.huntWords.every((word) => round.found[word])) ||
+        (round.practice !== "hunt" && !level.clues.every((clue) => round.solved.includes(clueId(clue))))
+      )
+        return false;
       if (round.result) return true;
       const result = scoreRound(round, new Date().toISOString());
       save({ ...round, result }, undefined, true);
+      if (round.practice) return true;
       const best = progress[levelId];
-      set({ progress: { ...progress, [levelId]: { status: "COMPLETED", bestScore: Math.max(result.score, best?.bestScore ?? 0), stars: Math.max(result.stars, best?.stars ?? 0) } } });
+      set({
+        progress: {
+          ...progress,
+          [levelId]: {
+            status: "COMPLETED",
+            bestScore: Math.max(result.score, best?.bestScore ?? 0),
+            stars: Math.max(result.stars, best?.stars ?? 0),
+          },
+        },
+      });
       return true;
     },
     resetRound: () => {
@@ -226,11 +305,6 @@ export const useAppStore = create<AppState>((set, get) => {
       if (!player || !round || round.result) return;
       abandonRound(round);
       set({ round: loadOpenRounds(player.id)[0] ?? null, clockAt: null });
-    },
-    resetProgress: () => {
-      const player = get().player;
-      if (player) clearProgress(player.id);
-      set({ progress: {}, vocabularyCompleted: [], round: null, clockAt: null });
     },
     completeVocabularyStage: (stage) => {
       const { player, vocabularyCompleted } = get();
@@ -244,7 +318,16 @@ export const useAppStore = create<AppState>((set, get) => {
   };
 });
 
+// Limit the public store to selectors and actions. Role changes must pass login.
+export const useAppStore = Object.assign(<T>(selector: (state: AppState) => T) => store(selector), {
+  getState: store.getState,
+  subscribe: store.subscribe,
+});
+export function refreshPlayers() {
+  store.setState({ players: loadPlayers() });
+}
 export function hydratePlayers() {
+  logout();
   const players = loadPlayers();
-  useAppStore.setState({ ready: true, players, teacher: false, teacherConfigured: readTeacherPin() !== null, ...playerData(null) });
+  store.setState({ ready: true, players, teacher: false, teacherConfigured: configured(), ...playerData(null) });
 }

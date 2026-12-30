@@ -1,3 +1,4 @@
+import { GameGrid, Instructions, useDefinition, WordButton } from "../../src/components/GameHelp";
 import { useEffect, useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -33,12 +34,14 @@ export default function WordHunt() {
 function HuntBoard({ level, round }: { level: Level; round: Round }) {
   const diagonals = level.difficulty !== "Easy";
   const instructions = `Ihagod ang daliri nang ${diagonals ? "pahalang, pababa o pahilis" : "pahalang o pababa"}. Maaari ring pindutin ang una at huling titik.`;
+  const { show, dialog } = useDefinition();
+  const [zoom, setZoom] = useState(false);
   const [boardWidth, setBoardWidth] = useState(0);
   const [start, setStart] = useState<Cell | null>(null);
   const [drag, setDrag] = useState<Path | null>(null);
   const [wrongPath, setWrongPath] = useState<Path | null>(null);
   const [hint, setHint] = useState<Cell | null>(null);
-  const [feedback, setFeedback] = useState<Feedback>({ message: instructions, tone: "info" });
+  const [feedback, setFeedback] = useState<Feedback>({ message: "Hanapin ang mga salita sa talaan.", tone: "info" });
   const tapStart = useRef<Cell | null>(null);
   const origin = useRef<Cell | null>(null);
   const dragEnd = useRef<Cell | null>(null);
@@ -99,7 +102,7 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
     }
     clearWrong();
     selectStart(first ? null : cell);
-    setFeedback({ message: instructions, tone: "info" });
+    setFeedback({ message: "Piliin ang unang titik.", tone: "info" });
   }
 
   function cellAt(x: number, y: number) {
@@ -110,7 +113,7 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
   const scrollGesture = useNativeGesture({ delaysChildPressedState: false });
   const gesture = usePanGesture({
     block: scrollGesture,
-    enabled: !done,
+    enabled: !done && !zoom,
     runOnJS: true,
     minDistance: 7,
     maxPointers: 1,
@@ -119,7 +122,7 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
       dragEnd.current = null;
       clearWrong();
       selectStart(null);
-      setFeedback({ message: instructions, tone: "info" });
+      setFeedback({ message: "Piliin ang unang titik.", tone: "info" });
       if (origin.current) setDrag({ start: origin.current, end: origin.current });
     },
     onUpdate: ({ x, y }) => {
@@ -149,7 +152,8 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
   }
 
   return (
-    <PuzzleScreen level={level} stage="Hanap-Salita" scrollGesture={scrollGesture} footer={done &&
+    <PuzzleScreen level={level} stage="Hanap-Salita" scrollGesture={scrollGesture} footer={!done?null:
+      round.practice==="hunt"?<PuzzleButton onPress={()=>{if(useAppStore.getState().finishRound(level.id))router.replace(`/results/${level.id}`)}}>Tapusin ang Pagsasanay</PuzzleButton>:
       <PuzzleButton onPress={() => router.push(`/crossword/${level.id}`)}>Sagutan ang {gameLabels.crossword}</PuzzleButton>}>
       <View>
         <Text accessibilityRole="header" style={puzzleText.title}>Hanap-Salita</Text>
@@ -157,8 +161,11 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
       </View>
       <PuzzleProgress count={found} total={level.huntWords.length} label="mga salitang nahanap" points={found * pointsPerAnswer} />
       <RoundControls round={round} />
+      {dialog}
+      <Instructions>{`Hanapin ang lahat ng salita sa talaan. ${zoom ? "Pindutin ang una at huling titik." : instructions} Pindutin ang salita sa talaan para makita ang kahulugan.`}</Instructions>
+      <GameGrid columns={size} dragSelection onZoom={setZoom}>
       <View style={styles.board}>
-        <GestureDetector gesture={gesture} touchAction="none">
+        <GestureDetector gesture={gesture} touchAction={zoom ? "auto" : "none"}>
           <View collapsable={false} style={styles.grid} onLayout={(event) => setBoardWidth(event.nativeEvent.layout.width)}>
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               {foundPaths.map(([word, cells]) => <Trace key={word} start={cells[0]} end={cells[cells.length - 1]} size={cellSize} color={puzzle.grape} />)}
@@ -183,7 +190,7 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
                       onPress={() => tap(cell)}
                       style={({ pressed }) => [styles.cell, (pressed || selected) && styles.pressedCell, hinted && styles.hinted]}
                     >
-                      <Text allowFontScaling={false} style={[styles.letter, { fontSize: Math.max(16, Math.min(32, cellSize * 0.62)) }, (completed || rejected) && !selected && styles.lightLetter]}>{letter}</Text>
+                      <Text allowFontScaling={false} style={[styles.letter, { fontSize: Math.max(16, Math.min(zoom ? 40 : 32, cellSize * 0.62)) }, (completed || rejected) && !selected && styles.lightLetter]}>{letter}</Text>
                     </Pressable>
                   );
                 })}
@@ -192,6 +199,7 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
           </View>
         </GestureDetector>
       </View>
+      </GameGrid>
       <View style={[styles.feedback, !active && feedback.tone === "correct" && styles.correct, !active && feedback.tone === "wrong" && styles.wrong]}>
         <Ionicons accessible={false} name={active ? "finger-print" : feedback.tone === "correct" ? "checkmark-circle" : feedback.tone === "wrong" ? "alert-circle" : "information-circle-outline"}
           color={!active && feedback.tone === "wrong" ? puzzle.error : puzzle.grape} size={23} />
@@ -209,11 +217,8 @@ function HuntBoard({ level, round }: { level: Level; round: Round }) {
           )}
         </View>
         <View style={styles.chips}>
-          {level.huntWords.map((word) => (
-            <View key={word} style={[styles.chip, round.found[word] && styles.correct]} accessible accessibilityLabel={`${word}, ${round.found[word] ? "nahanap na" : "hahanapin"}`}>
-              {round.found[word] && <Ionicons name="checkmark-circle" size={17} color={puzzle.success} />}
-              <Text style={puzzleText.label}>{word}</Text>
-            </View>
+          {level.vocabulary.map((entry) => (
+            <WordButton key={entry.word} word={entry.word} found={!!round.found[entry.word]} onPress={() => show(entry)} />
           ))}
         </View>
       </View>
@@ -254,5 +259,4 @@ const styles = StyleSheet.create({
   bankHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 6 },
   hintButton: { minHeight: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, borderColor: puzzle.lilac, flexDirection: "row", alignItems: "center", gap: 5 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { backgroundColor: puzzle.white, borderRadius: 20, borderWidth: 1, borderColor: puzzle.lilac, paddingHorizontal: 12, paddingVertical: 8, alignItems: "center", flexDirection: "row", gap: 5 },
 });

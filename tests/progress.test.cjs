@@ -1,3 +1,5 @@
+jest.mock("expo-crypto",()=>({randomUUID:require("node:crypto").randomUUID,getRandomBytes:n=>new Uint8Array(require("node:crypto").randomBytes(n))}));
+jest.mock("expo-local-authentication",()=>({isEnrolledAsync:async()=>true,authenticateAsync:async()=>({success:true})}));
 let mockCompletionFailure = false;
 let mockDb;
 
@@ -74,6 +76,7 @@ function submitWord(level, word, backwards = false) {
 }
 
 test("keeps legacy scores without counting them as poetry progress", () => {
+  expect(state().setPlayer("legacy", "111111")).toBe(true);
   expect(database.loadProgress("legacy").plants).toEqual({ status: "COMPLETED", bestScore: 500, stars: 2 });
   expect(database.loadAttempts("legacy")).toHaveLength(0);
   expect(database.loadEarnedPoints("legacy")).toBe(500);
@@ -89,6 +92,8 @@ test("keeps previous puzzle attempts in history without reopening an obsolete bo
   });
   hydratePlayers();
   expect(state().round).toBeNull();
+  expect(()=>database.loadAttempts("legacy")).toThrow();
+  state().setPlayer("legacy","111111");
   expect(database.loadAttempts("legacy")[0]).toMatchObject({ levelId: "plants", wordHuntScore: 100 });
   expect(state().setPlayer("legacy", "111111")).toBe(true);
   expect(state().startRound(levels[0].id)).toBe(true);
@@ -137,7 +142,7 @@ test("profiles, resumption, stage gates, completion, export, and progress reset"
   expect(extra).toBeUndefined();
   expect(attempt).toMatchObject({ id: attemptId, status: "COMPLETED", score: 600, correct: 6, wrong: 2, hints: 1, stars: 2 });
   expect(database.loadPuzzleMistakes(first.id, attemptId)).toEqual({ wordHunt: 1, crossword: 1 });
-  expect(database.loadPuzzleMistakes("legacy", attemptId)).toEqual({ wordHunt: 0, crossword: 0 });
+  expect(()=>database.loadPuzzleMistakes("legacy", attemptId)).toThrow();
   const csv = recordsCsv(first, [attempt], () => level.title);
   expect(csv).toContain('"\'=Learner, ""One"""');
   expect(csv).toContain('"Puntos sa Hanap-Salita"');
@@ -151,11 +156,16 @@ test("profiles, resumption, stage gates, completion, export, and progress reset"
   expect(state().startRound(levels[1].id)).toBe(false);
   expect(state().preferences.backgroundMusic).toBe(false);
   expect(state().setPlayer(first.id, "123456")).toBe(true);
-  state().resetProgress();
+  expect(()=>database.clearProgress(first.id,"")).toThrow();
+  expect(database.loadEarnedPoints(first.id)).toBeGreaterThan(0);
+  expect(state().enterTeacher("555555",false)).toBe(false);
+  expect(state().enterTeacher("555555",true)).toBe(true);
+  database.clearProgress(first.id,"555555");
   expect(database.loadProgress(first.id)).toEqual({});
   expect(database.loadAttempts(first.id)).toHaveLength(0);
   expect(database.loadEarnedPoints(first.id)).toBe(0);
   expect(database.loadProgress("legacy").plants.bestScore).toBe(500);
+  expect(state().setPlayer(first.id,"123456")).toBe(true);
 });
 
 test("the saved play clock excludes time spent paused", () => {
@@ -211,7 +221,9 @@ test("vocabulary games can be completed independently, persist per player and cl
   expect(state().completeVocabularyStage(3)).toBe(true);
   expect(state().completeVocabularyStage(4)).toBe(true);
   expect(state().completeVocabularyStage(5)).toBe(false);
-  state().resetProgress();
+  expect(()=>database.clearProgress(player.id,"")).toThrow();
+  state().enterTeacher("555555",false);
+  database.clearProgress(player.id,"555555");
   expect(database.loadVocabularyCompletions(player.id)).toEqual([]);
 });
 
@@ -234,14 +246,14 @@ test("teacher access requires its PIN and student profiles require their own PIN
   };
   database.saveRound(completed);
   hydratePlayers();
-  expect(state().enterTeacher("555555", false)).toBe(false);
-  expect(state().enterTeacher("555555", true)).toBe(true);
+  expect(state().enterTeacher("000000", false)).toBe(false);
+  expect(state().enterTeacher("555555", false)).toBe(true);
   expect(state().player).toBeNull();
   expect(state().studentTotals()).toContainEqual(expect.objectContaining({ id: "legacy", points: 500 }));
   expect(state().classVocabulary()).toEqual([{ stage: 1, count: 1 }, { stage: 2, count: 1 }]);
   expect(state().setPlayer("old-student", "654321")).toBe(false);
-  expect(state().setLegacyStudentPin("old-student", "654321")).toBe(true);
-  expect(state().setLegacyStudentPin("old-student", "555555")).toBe(false);
+  database.resetPin("old-student","654321","555555");
+  expect(()=>database.resetPin("old-student","555555","111111")).toThrow();
   expect(state().studentReport("old-student")).toMatchObject({
     points: 100,
     attempts: [{ score: 100, feedback: expect.stringContaining("bago gumamit ng pahiwatig") }],
@@ -265,8 +277,182 @@ test("teacher access requires its PIN and student profiles require their own PIN
   expect(state().studentTotals()).toEqual([]);
   expect(state().classActivity()).toBeNull();
   expect(state().classVocabulary()).toEqual([]);
-  expect(state().setLegacyStudentPin("legacy", "654321")).toBe(false);
+  expect(()=>database.resetPin("legacy","654321","555555")).toThrow();
   hydratePlayers();
   expect(state()).toMatchObject({ teacher: false, teacherConfigured: true, player: null });
   expect(state().enterTeacher("555555", false)).toBe(true);
+});
+
+const pins=require("../src/profilePins");
+async function recover(code,pin,device=false){const complete=await pins.verifyRecovery(code,device);complete(pin)}
+const transfer=require("../src/transfer");
+const reports=require("../src/reports");
+test("stable IDs, archive, duplicate rejection, recovery and persistent throttling",async()=>{
+ const time=jest.spyOn(Date,"now").mockReturnValue(100000);
+ try{
+ database.saveProfile("",["María Ñ <B>","Maria","7","A"],"123123");
+ const {id}=database.profiles().find(p=>p.nickname==="Maria");
+ database.saveProfile(id,["María Ñ <B>","Mia","8","A"],"");
+ expect(()=>database.saveProfile("",["Duplicate","mIA","9","B"],"123123")).toThrow();
+ database.setArchived(id,true,"555555");
+ expect(state().setPlayer(id,"123123")).toBe(false);
+ expect(database.loadPlayers().some(p=>p.id===id)).toBe(false);
+ database.setArchived(id,false,"555555");
+ for(let i=0;i<5;i++)expect(state().setPlayer(id,"000000")).toBe(false);
+ hydratePlayers();
+ expect(state().setPlayer(id,"123123")).toBe(false);
+ time.mockReturnValue(160001);
+ expect(state().setPlayer(id,"123123")).toBe(true);
+ expect(()=>pins.changePin("123123","123123")).toThrow();
+ pins.changePin("123123","321321");
+ expect(state().setPlayer(id,"123123")).toBe(false);
+ expect(state().setPlayer(id,"321321")).toBe(true);
+ expect(useAppStore.setState).toBeUndefined();
+ expect(()=>database.profiles()).toThrow();
+ expect(()=>database.loadAttempts("legacy")).toThrow();
+ expect(state().enterTeacher("555555",false)).toBe(true);
+ const code=await pins.configureRecovery("555555",false);
+ state().signOut();
+ await expect(recover("bad","121212",true)).rejects.toThrow();
+ await recover(code,"121212");
+ await expect(recover(code,"555555")).rejects.toThrow();
+ await expect(recover("   ","555555")).rejects.toThrow();
+ expect(state().enterTeacher("555555",false)).toBe(false);
+ expect(state().enterTeacher("121212",false)).toBe(true);
+ pins.changePin("121212","555555");
+ }finally{time.mockRestore()}
+});
+test("resumable practice uses neither official attempts nor level unlocks",()=>{
+ const {id}=database.profiles().find(p=>p.nickname==="Mia");
+ const level=levels[0];
+ state().setPlayer(id,"321321");
+ state().startRound(level.id);
+ const official=state().round.id;
+ expect(state().startRound(levels[1].id,"hunt")).toBe(false);
+ state().startRound(level.id,"hunt");
+ state().submitWord({row:0,column:0},{row:0,column:1});
+ const practice=state().round.id;
+ hydratePlayers();state().setPlayer(id,"321321");
+ expect(state().round.id).toBe(official);
+ state().startRound(level.id,"hunt");
+ expect(state().round.id).toBe(practice);
+ for(const w of level.huntWords)submitWord(level,w);
+ expect(state().finishRound(level.id)).toBe(true);
+ expect(state().round.answers[0].reference).toContain(level.huntWords[0]);
+ state().startRound(level.id,"cross");
+ for(const c of level.clues)state().submitClue(clueId(c),c.answer);
+ expect(state().finishRound(level.id)).toBe(true);
+ expect(state().progress).toEqual({[level.id]:{status:"IN_PROGRESS",bestScore:0,stars:0}});
+ expect(database.loadEarnedPoints(id)).toBe(0);
+ expect(database.loadAttempts(id)).toMatchObject([{id:official,status:"IN_PROGRESS",accuracy:null}]);
+ expect(state().enterTeacher("555555",false)).toBe(true);
+});
+test("reports filter profiles, escape HTML and separate cumulative points from best scores",()=>{
+ const f=reports.filters.map(()=>"");
+ f[0]="8";f[1]="A";
+ const r=reports.report(f,0);
+ expect(r.count).toBe(1);
+ expect(r.html).toContain("María Ñ &lt;B&gt;");
+ expect(r.html).not.toContain("321321");
+ expect(r.rows[0].indicator).toBe("Wala pang sapat na datos");
+ f[1]="unknown";expect(reports.report(f,0).count).toBe(0);
+ const individual=reports.report(f,0,"old-student",1);
+ expect(individual.rows[0]).toMatchObject({points:200,done:1,c:2,w:1});
+ expect(individual.summary).toContain("66.67%");
+ const byName=reports.filters.map(()=>"");
+ byName[2]="old-student";
+ expect(reports.report(byName,0).overview).toMatchObject({
+  count:1,started:1,correct:2,wrong:1,accuracy:"66.67%",points:200,average:200,done:1
+ });
+ expect(r.overview).toMatchObject({count:1,accuracy:"—",correct:0,wrong:0,started:1});
+ byName[5]="2999-01-01";
+ expect(reports.report(byName,0).overview).toMatchObject({started:0,accuracy:"—",points:0});
+ expect(individual.html).toContain("portrait");
+});
+test("individual PDF reports show only the selected student's results",()=>{
+ const fields=reports.filters.map(()=>"");
+ for(const [type,heading] of [
+  [1,/Pinakamataas na puntos bawat antas/],
+  [3,/Aralin o antas/],
+  [4,/Gawain sa Talasalitaan/],
+  [5,/Tamang salita|Walang detalyadong maling sagot/],
+ ]){
+  const result=reports.report(fields,0,"old-student",type);
+  expect(result.person.p.id).toBe("old-student");
+  expect(result.html).toContain("old-student");
+  expect(result.html).toContain(reports.types[type]);
+  expect(result.html).toMatch(heading);
+  expect(result.html).not.toMatch(/aktibo sa|mag-aaral sa saklaw|María|Lahat ng baitang|Lahat ng seksyon/);
+ }
+});
+test("authenticated backup, rollback and new-device PIN provisioning",async()=>{
+ const raw=await transfer.encode("sample backup phrase");
+ expect(raw).not.toContain("María");
+ await expect(transfer.decode(raw,"wrong phrase",true)).rejects.toThrow();
+ const b=await transfer.decode(raw,"sample backup phrase",true);
+ const count=database.profiles().length;
+ mockDb.exec("CREATE TRIGGER fail_restore BEFORE INSERT ON players BEGIN SELECT RAISE(ABORT,'fail'); END;");
+ expect(()=>transfer.restore(b,"555555",true)).toThrow();
+ expect(database.profiles()).toHaveLength(count);
+ mockDb.exec("DROP TRIGGER fail_restore");
+ transfer.restore(b,"555555",true);
+ expect(database.profiles()).toHaveLength(count);
+ expect(database.needsSetup("old-student")).toBe(true);
+ expect(state().setPlayer("old-student","654321")).toBe(false);
+ expect(database.loadEarnedPoints("old-student")).toBe(200);
+},30000);
+test("offline records are scoped, checked before import and deduplicated",async()=>{
+ state().createPlayer("Transfer","123456");
+ const id=state().player.id,l=levels[0];
+ state().startRound(l.id);
+ for(const w of l.huntWords)submitWord(l,w);
+ for(const c of l.clues)state().submitClue(clueId(c),c.answer);
+ state().finishRound(l.id);
+ const raw=await transfer.encode("",id);
+ expect(raw).not.toContain("old-student");
+ state().enterTeacher("555555",false);
+ await expect(transfer.decode(raw.replace("Transfer","Tampered"),"",false)).rejects.toThrow();
+ const b=await transfer.decode(raw,"",false);
+ database.clearProgress(id,"555555",true);
+ transfer.restore(b,"555555",false);
+ expect(()=>transfer.restore(b,"555555",false)).toThrow();
+ expect(database.loadAttempts(id)).toHaveLength(1);
+ b.data.game_attempts[0].total_score=100000;
+ expect(()=>transfer.restore(b,"555555",false)).toThrow();
+ expect(database.loadAttempts(id)).toHaveLength(1);
+});
+
+test("a failed migration preserves the previous schema version and retries cleanly",()=>{
+ const before=database.profiles().length;
+ mockDb.exec("PRAGMA user_version=3; CREATE TRIGGER fail_migration BEFORE INSERT ON vocabulary_completions BEGIN SELECT RAISE(ABORT,'migration failed'); END;");
+ expect(()=>database.initializeDatabase()).toThrow("migration failed");
+ expect(mockDb.prepare("PRAGMA user_version").get().user_version).toBe(3);
+ expect(database.profiles()).toHaveLength(before);
+ mockDb.exec("DROP TRIGGER fail_migration");
+ database.initializeDatabase();
+ expect(mockDb.prepare("PRAGMA user_version").get().user_version).toBe(5);
+ expect(mockDb.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+});
+test("replacement and identity conflicts require teacher verification and preserve the roster",()=>{
+ const bundle=database.snapshot();
+ const old=database.profiles();
+ expect(()=>transfer.restore(bundle,"123456",true)).toThrow();
+ bundle.data.players[0].nickname="Ibang palayaw";
+ expect(()=>transfer.restore(bundle,"555555",false)).toThrow();
+ expect(database.profiles()).toEqual(old);
+});
+test("long class report retains every student and repeats the header in print CSS",()=>{
+ mockDb.exec("SAVEPOINT long_class");
+ try{
+ for(let i=0;i<85;i++){
+   database.savePlayer("report-test-"+i,"Bata"+i);
+   mockDb.prepare("INSERT INTO profiles VALUES(?,?,?,?,0)").run("report-test-"+i,"María Ñ".repeat(12),"10","Mahogany");
+ }
+ const result=reports.report(["10","Mahogany","","","","",""],0);
+ expect(result.count).toBe(85);
+ expect(result.html).toContain("table-header-group");
+ expect(result.html).toContain("landscape");
+ for(const r of result.rows)expect(result.html).toContain(r.p.id);
+ expect(result.html).not.toContain("321123");
+ }finally{mockDb.exec("ROLLBACK TO long_class; RELEASE long_class")}
 });

@@ -1,6 +1,8 @@
 import { Cell } from "./wordHunt";
 
 export type Round = {
+  practice?: "hunt" | "cross";
+  answers?: AnswerLog[];
   id: string;
   playerId: string;
   levelId: string;
@@ -29,7 +31,7 @@ export function formatDuration(seconds: number) {
   return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export type AnswerLog = { stage: "word-hunt" | "crossword"; answer: string; correct: boolean };
+export type AnswerLog = { reference?: string; time?: string; stage: "word-hunt" | "crossword"; answer: string; correct: boolean };
 
 export type PuzzleMistakes = { wordHunt: number; crossword: number };
 

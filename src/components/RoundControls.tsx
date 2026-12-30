@@ -22,7 +22,7 @@ export function RoundControls({ round }: { round: Round }) {
       </View>
       {!round.result && <Pressable accessibilityRole="button" onPress={() => useAppStore.getState().setPaused(!round.paused)} style={({ pressed }) => [styles.pause, pressed && styles.pressed]}>
         <Ionicons name={round.paused ? "play" : "pause"} size={17} color={puzzle.grape} />
-        <Text style={puzzleText.label}>{round.paused ? "Ituloy" : "Ihinto Muna"}</Text>
+        <Text style={[puzzleText.label, { flexShrink: 1 }]}>{round.paused ? "Ituloy" : "Ihinto Muna"}</Text>
       </Pressable>}
     </View>
   );
@@ -37,9 +37,9 @@ export function PausedRound() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  row: { flexWrap: "wrap", gap: 6, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   clock: { flexDirection: "row", alignItems: "center", gap: 6 },
-  pause: { flexDirection: "row", alignItems: "center", gap: 7, minHeight: 44, paddingHorizontal: 12, backgroundColor: puzzle.lilac, borderRadius: 12 },
+  pause: { maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 7, minHeight: 44, paddingHorizontal: 12, backgroundColor: puzzle.lilac, borderRadius: 12 },
   pressed: { opacity: 0.72 },
   panel: { padding: 18, gap: 12, backgroundColor: puzzle.white, borderRadius: 17 },
 });

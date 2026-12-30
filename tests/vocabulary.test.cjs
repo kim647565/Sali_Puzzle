@@ -1,8 +1,31 @@
 const { dictionary } = require("../src/data/dictionary");
+const { verseMeaning } = require("../src/data/verseGlossary");
+const { levels } = require("../src/data/levels");
 const { contextRounds, pronunciation, synonymHunts, vocabularyClues, vocabularyStages } = require("../src/data/vocabularyActivities");
 const { crosswordGrid } = require("../src/engines/crossword");
 const { findWordStart } = require("../src/engines/wordHunt");
 const { teacherRecordsCsv } = require("../src/engines/recordsCsv");
+
+test("every playable word has an offline meaning", () => {
+  for (const level of levels) {
+    for (const word of [...level.huntWords, ...level.clues.map(({ answer }) => answer)]) {
+      expect(level.vocabulary.find(entry => entry.word === word)?.definition).toMatch(/\S/);
+    }
+  }
+  for (const { item } of [...pronunciation, ...synonymHunts]) {
+    expect(item.definition || item.context).toMatch(/\S/);
+  }
+  for (const { meaning } of synonymHunts) expect(meaning).toMatch(/\S/);
+  for (const { clue } of vocabularyClues) expect(clue).toMatch(/\S/);
+});
+
+test("all poem words, including accented forms and contractions, can be looked up", () => {
+  for (const { lines, item } of contextRounds) {
+    const missing = lines.join(" ").split(/\s+/).filter(word => !verseMeaning(word, item));
+    expect(missing).toEqual([]);
+    expect(verseMeaning(item.word, item)).toBe(item.context || item.definition);
+  }
+});
 
 test("teacher CSV distinguishes all four games and escapes spreadsheet formulas", () => {
   const csv = teacherRecordsCsv([{

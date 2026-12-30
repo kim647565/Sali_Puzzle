@@ -1,0 +1,23 @@
+// Optional init script for Windows SDKs whose Ninja cannot open paths over 260 characters.
+gradle.beforeProject { project ->
+    if (project.name == "react-native-reanimated" || project.name == "app") {
+        def plugin = project.name == "app" ? "com.android.application" : "com.android.library"
+        project.pluginManager.withPlugin(plugin) {
+            def limit = project.rootProject.file("short-paths.cmake").absolutePath.replace(File.separator, "/")
+            project.androidComponents.finalizeDsl { dsl ->
+                dsl.defaultConfig.externalNativeBuild.cmake.arguments.add("-DCMAKE_PROJECT_INCLUDE=" + limit)
+            }
+        }
+    }
+    if (project.name == "app") {
+        project.tasks.configureEach { task ->
+            if (task.name == "generateAutolinkingNewArchitectureFiles") {
+                task.doLast {
+                    // Shorten only the generated build directory, keeping the library target intact.
+                    def output = project.file("build/generated/autolinking/src/main/jni/Android-autolinking.cmake")
+                    output.text = output.text.replace("rngesturehandler_codegen_autolinked_build", "gh")
+                }
+            }
+        }
+    }
+}
